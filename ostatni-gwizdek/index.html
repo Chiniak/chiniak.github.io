@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ekipa: noc przed meczem</title>
+<title>Ostatni gwizdek</title>
 <meta name="claude:search" content="Gra taktyczna czasu rzeczywistego w przeglądarce: prowadzisz ekipę kibiców nocą przez miasto, bijesz się z rywalami, rabujesz sklepy, stawiasz kolejki w pubach i uciekasz policji, żeby dotrzeć pod stadion lub na dworzec. Widok izometryczny ukośnie z góry z wyrenderowanymi sprite'ami postaci i aut, szczegółowe budynki, ogień i demolka, nocne ulice w świetle latarni, sześć klas postaci ze zdolnościami. Real-time tactics, RTS, squad tactics, beat 'em up.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,7 +77,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px}
 </head>
 <body>
 <header><div class="wrap">
-<h1>Ekipa</h1>
+<h1>Ostatni gwizdek</h1>
 <p>Noc przed meczem. Prowadź ekipę przez miasto, pilnuj morale i kondycji, nie daj się zgarnąć.</p>
 <div class="hb"><button id="bMis">Misje</button><button id="bPause">Pauza</button><button id="bRe">Od nowa</button></div>
 </div></header>
@@ -1197,7 +1197,7 @@ function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
  if(S&&S.phase==='play'&&!S.pause)update(dt);draw();if(S&&S.phase!=='brief')hudTick(dt);requestAnimationFrame(frame)}
 new ResizeObserver(resize).observe(cv);resize();
 async function start(d){
- showModal(`<h2>Ekipa</h2><p id="ld">Renderowanie postaci i pojazdów… 0%</p>`);
+ showModal(`<h2>Ostatni gwizdek</h2><p id="ld">Renderowanie postaci i pojazdów… 0%</p>`);
  try{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2500))])}catch(e){}
  await genSprites(f=>{const el=$('ld');if(el)el.textContent=`Renderowanie postaci i pojazdów… ${Math.round(f*100)}%`});
  if(d&&d.S&&MISSIONS[d.S.mi]){build(MISSIONS[d.S.mi]);S=d.S;rebuildOcc();renderMap();
