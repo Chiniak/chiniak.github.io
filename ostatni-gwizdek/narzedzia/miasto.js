@@ -15,7 +15,7 @@
       każdy idzie swoją drogą.
    4. ZRÓŻNICOWANIE – typ postaci (PEDS) ustala tempo i upodobania,
       a każdy cywil dostaje dodatkowo własny mnożnik tempa.
-   Moduł świadków ma pierwszeństwo: gdy cywil panikuje, dzwoni na 999,
+   Moduł świadków ma pierwszeństwo: gdy cywil panikuje, biegnie do budki i dzwoni na 997,
    kuca albo leży, zwalnia slot i rozmówcę, a potem wraca do
    najbliższego węzła grafu (tryb 'join').
    ===================================================================== */
@@ -32,7 +32,7 @@ const CITY={
  IDLE:{bench:[7,16],window:[3,7],stop:[6,14]}, // ile trwa postój w POI
  PEDS:18            // liczba przechodniów na mapie
 };
-const TALK_LINES=['Widziałeś wynik?','Znowu ci kibice…','Ale zimno dziś.','Idziesz na mecz?','Ceny w sklepie – masakra.','No co ty!','Serio?','Ha ha, no właśnie!','Muszę lecieć…','A u was co?','Słyszałeś syreny?','…'];
+const TALK_LINES=['Widziałeś wynik?','Masz żeton do budki?','Znowu podwyżki…','Leci dziś „Panorama”?','Znowu ci kibice…','Ale zimno dziś.','Idziesz na mecz?','Ceny w sklepie – masakra.','No co ty!','Serio?','Ha ha, no właśnie!','Muszę lecieć…','A u was co?','Słyszałeś syreny?','…'];
 const crand=([a,b])=>a+Math.random()*(b-a);
 
 let CG=null;   // graf chodników: {nodes:[{id,x,y,nb:[id],cross:[id],poi:[POI]|null}], pois:[]}
@@ -218,7 +218,7 @@ function cityBubble(txt,x,y){ctx.font='600 11px Barlow';ctx.textAlign='center';c
  ctx.fillStyle='#22252b';ctx.fillText(txt,x,y-5)}
 // Namalowana zatoczka autobusowa (warstwa podłoża, współrzędne świata)
 function cityGround(){for(const o of S.ents)if(o.k==='stop'&&o.mk){ctx.strokeStyle='rgba(255,205,60,.5)';ctx.lineWidth=2;ctx.beginPath();o.mk.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.stroke();
- const cx=(o.mk[0][0]+o.mk[2][0])/2,cy=(o.mk[0][1]+o.mk[2][1])/2;ctx.save();ctx.translate(cx,cy);if(!o.hor)ctx.rotate(Math.PI/2);ctx.fillStyle='rgba(255,205,60,.45)';ctx.font='700 11px Barlow';ctx.textAlign='center';ctx.fillText('BUS STOP',0,4);ctx.restore()}}
+ const cx=(o.mk[0][0]+o.mk[2][0])/2,cy=(o.mk[0][1]+o.mk[2][1])/2;ctx.save();ctx.translate(cx,cy);if(!o.hor)ctx.rotate(Math.PI/2);ctx.fillStyle='rgba(255,205,60,.45)';ctx.font='700 11px Barlow';ctx.textAlign='center';ctx.fillText('PRZYSTANEK',0,4);ctx.restore()}}
 // Sprite'y: ławka (4 kierunki, sd = strona, w którą patrzy siedzący: 0 -y, 1 +x, 2 +y, 3 -x) i słupek przystanku
 function renderBench(sd){return propCanvas(64,48,32,32,(g,rot,pj)=>{
  const ax=sd%2===0,back=sd===0||sd===3?1:-1;                                  // oparcie po stronie przeciwnej do patrzenia
@@ -231,6 +231,6 @@ function renderStop(){return propCanvas(36,84,18,72,(g,rot,pj)=>{
  poly(g,[[-4,-4,0],[4,-4,0],[4,4,0],[-4,4,0]].map(pj),'rgba(0,0,0,.4)');
  solid(g,rot,pj,[-1,1,-1,1,0],[-1,1,-1,1,40],f=>poly(g,f.pts,kc('#8b9099',f.k)));
  solid(g,rot,pj,[-1.4,1.4,-4,4,16],[-1.4,1.4,-4,4,26],f=>poly(g,f.pts,kc('#e8e4d6',f.k)));          // rozkład jazdy
- const c=pj([0,0,45]);g.fillStyle='#c4211c';g.beginPath();g.arc(c[0],c[1],7,0,7);g.fill();g.fillStyle='#f4f0e6';g.beginPath();g.arc(c[0],c[1],4.6,0,7);g.fill();
- g.fillStyle='#1c3f8c';g.fillRect(c[0]-7.5,c[1]-1.8,15,3.6);g.fillStyle='#fff';g.font='700 3.2px sans-serif';g.textAlign='center';g.fillText('BUS',c[0],c[1]+1.1)})}
+  const c=pj([0,0,45]);g.fillStyle='#f2c230';g.fillRect(c[0]-6,c[1]-6,12,12);g.strokeStyle='#2b6b3a';g.lineWidth=1.2;g.strokeRect(c[0]-6,c[1]-6,12,12);   // żółta tabliczka z „A”
+  g.fillStyle='#1d2a22';g.font='700 9px sans-serif';g.textAlign='center';g.fillText('A',c[0],c[1]+3.3)})}
 /* ===================== koniec modułu miasta ===================== */
