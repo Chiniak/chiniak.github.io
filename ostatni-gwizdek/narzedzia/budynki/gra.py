@@ -20,6 +20,9 @@ from render import Scene, render, grade, ZF, F_EMISSIVE, F_DOUBLE
 pub.NAME = ""
 pub.WIN_LIT = True
 pub.PROPS = False
+pub.PL = True                 # polska piwiarnia z lat 90., nie angielski pub
+pub.GREEN = (78, 58, 40)      # brazowa stolarka i lamperia
+pub.GOLD = (150, 140, 118)    # matowe listwy zamiast zlota
 
 OUT = "../wyniki/gra"
 os.makedirs(OUT, exist_ok=True)

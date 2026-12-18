@@ -20,6 +20,10 @@ GF = 4.2
 NAME = "PUB  POD  KOGUTEM"  # pusty = goly szyld (napis dorysowuje gra)
 WIN_LIT = False  # noc: zapalone okna pubu
 PROPS = True
+# PL = True: polska piwiarnia/bar z lat 90. zamiast angielskiego pubu (tynk zamiast cegly,
+# brazowa stolarka, firanki na cala wysokosc, kaseton "BAR", bez klimatyzatora i talerza)
+PL = False
+PLASTER = (150, 142, 128)
 
 # obrys z incietym naroznikiem (wejscie na rogu)
 FP = [(0, 0), (12, 0), (12, 7.8), (9.8, 10), (0, 10)]
@@ -31,6 +35,20 @@ def pub_window(d, x0, x1, H, rng, curtain=True):
     d.rectangle([x0, y0, x1, y1], fill=GREEN)
     gx0, gy0, gx1, gy1 = x0 + 5, y0 + 5, x1 - 5, y1 - 5
     T.glass(d, (gx0, gy0, gx1, gy1), rng, WIN_LIT)
+    if PL:
+        ty = gy0 + (gy1 - gy0) * 0.18
+        d.line([(gx0, ty), (gx1, ty)], fill=GREEN, width=4)
+        d.line([((gx0 + gx1) / 2, ty), ((gx0 + gx1) / 2, gy1)], fill=GREEN, width=3)
+        if curtain:  # firanka: polprzezroczysty bialy tiul z falami
+            ov = Image.new("RGBA", d._image.size, (0, 0, 0, 0))
+            od = ImageDraw.Draw(ov)
+            od.rectangle([gx0 + 1, ty + 3, gx1 - 1, gy1 - 1], fill=(235, 232, 222, 120))
+            for k in np.arange(gx0 + 2, gx1 - 1, 5):
+                od.line([(k, ty + 3), (k, gy1 - 1)], fill=(255, 252, 240, 70), width=2)
+            od.line([(gx0, ty + 4), (gx1, ty + 4)], fill=(200, 196, 186, 200), width=2)
+            d._image.paste(Image.alpha_composite(d._image.convert("RGBA"), ov).convert(d._image.mode))
+        d.rectangle([x0, y1, x1, H], fill=shade(GREEN, 0.8))
+        return
     # naswietle u gory - drobne szybki
     ty = gy0 + (gy1 - gy0) * 0.22
     d.line([(gx0, ty), (gx1, ty)], fill=GREEN, width=4)
@@ -50,6 +68,15 @@ def pub_window(d, x0, x1, H, rng, curtain=True):
 
 def pub_door(d, x0, x1, H, rng, color=GREEN):
     y0 = H - 3.15 * PPM
+    if PL:
+        d.rectangle([x0, y0, x1, H], fill=shade(color, 0.8))
+        mid = (x0 + x1) / 2
+        for a, b in ((x0 + 4, mid - 2), (mid + 2, x1 - 4)):
+            d.rectangle([a, y0 + 6, b, H - 4], fill=color)
+            T.glass(d, (a + 4, y0 + 12, b - 4, H - 0.9 * PPM), rng, WIN_LIT)
+        for xx in (mid - 7, mid + 7):
+            d.line([(xx, y0 + (H - y0) * 0.45), (xx, y0 + (H - y0) * 0.7)], fill=(170, 172, 168), width=3)
+        return
     d.rectangle([x0, y0, x1, H], fill=shade(color, 0.85))
     mid = (x0 + x1) / 2
     for a, b in ((x0 + 4, mid - 2), (mid + 2, x1 - 4)):
@@ -105,13 +132,13 @@ def glow(img, cx, cy, rx, ry, color, strength=0.55):
 def facade(w_m, kind, rng):
     """kind: 'front' (poludnie), 'side' (wschod, boczna uliczka), 'corner', 'back'."""
     W, H = int(w_m * PPM), int(H_WALL * PPM)
-    img = T.brick_wall(W, H, rng, base=BRICK)
+    img = T.plaster_wall(W, H, rng, PLASTER) if PL else T.brick_wall(W, H, rng, base=BRICK)
     d = ImageDraw.Draw(img)
     gy = H - GF * PPM
     # kamienny pas nad parterem + gzyms pod attyka
     d.rectangle([0, gy - 0.35 * PPM, W, gy], fill=STONE)
     d.rectangle([0, gy, W, gy + 0.06 * PPM], fill=shade(STONE, 0.55))
-    d.rectangle([0, 0.0, W, 0.5 * PPM], fill=shade(BRICK, 0.9))
+    d.rectangle([0, 0.0, W, 0.5 * PPM], fill=shade(PLASTER if PL else BRICK, 0.9))
     d.rectangle([0, 0.5 * PPM, W, 0.72 * PPM], fill=STONE)
     d.rectangle([0, 0.72 * PPM, W, 0.8 * PPM], fill=shade(STONE, 0.5))
     # pietra
@@ -146,7 +173,7 @@ def facade(w_m, kind, rng):
         img = glow(img, (segs[0] + segs[1]) / 2, H - 2.0 * PPM, 1.3 * PPM, 0.9 * PPM, (255, 60, 80))
     elif kind == "corner":
         d.rectangle([0, gy + 0.08 * PPM, W, H], fill=GREEN)
-        T.sign(d, (0.15 * PPM, gy + 0.15 * PPM, W - 0.15 * PPM, gy + 0.85 * PPM), "PUB", GREEN, GOLD, rng,
+        T.sign(d, (0.15 * PPM, gy + 0.15 * PPM, W - 0.15 * PPM, gy + 0.85 * PPM), "BAR" if PL else "PUB", GREEN, GOLD, rng,
                serif=True, border=GOLD)
         pub_door(d, W / 2 - 0.85 * PPM, W / 2 + 0.85 * PPM, H, rng)
         d.rectangle([W / 2 - 1.0 * PPM, H - 0.1 * PPM, W / 2 + 1.0 * PPM, H], fill=(110, 105, 98))  # prog
@@ -197,13 +224,13 @@ def neon_tex(text=None, mug=False, color=(255, 70, 90), w=200, h=80):
 
 
 def neon_box_tex(rng):
-    """Skrzynka-kaseton 'PUB' z neonem (front)."""
+    """Skrzynka-kaseton 'PUB' (w PL: 'BAR') z neonem (front)."""
     img = Image.new("RGB", (160, 100), (22, 22, 26))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, 159, 99], outline=(60, 60, 64), width=4)
     f = T.font(T.FONT_B, 62)
     for wdt, c in ((7, (140, 20, 40)), (4, (255, 60, 80)), (1, (255, 220, 225))):
-        d.text((80, 52), "PUB", font=f, fill=(22, 22, 26), stroke_width=wdt, stroke_fill=c, anchor="mm")
+        d.text((80, 52), "BAR" if PL else "PUB", font=f, fill=(22, 22, 26), stroke_width=wdt, stroke_fill=c, anchor="mm")
     return img
 
 
@@ -228,10 +255,11 @@ def build(sc, rng, ox=0.0, oy=0.0, with_ground=True):
     # attyka + gzyms (wysunieta, obrys przesuniety)
     stone = sc.texture(T.weather(Image.new("RGB", (64, 64), STONE), rng, dirt=0.1, streaks=False), wrap=True)
     brick = sc.texture(T.brick_wall(160, 160, rng, base=BRICK), wrap=True)
+    wall_t = sc.texture(T.plaster_wall(160, 160, rng, PLASTER), wrap=True) if PL else brick
     cor = G.offset_poly(fp, 0.28)
     G.prism(sc, cor, H_WALL - 0.55, H_WALL - 0.3, stone, stone, side_tile=1.0)
     par = G.offset_poly(fp, 0.05)
-    G.prism(sc, par, H_WALL - 0.3, H_WALL + 0.6, brick, None, side_tile=4.0)
+    G.prism(sc, par, H_WALL - 0.3, H_WALL + 0.6, wall_t, None, side_tile=4.0)
     G.prism(sc, G.offset_poly(fp, 0.12), H_WALL + 0.6, H_WALL + 0.72, stone, None, side_tile=1.0)
     inner = G.offset_poly(fp, -0.35)
     G.ring(sc, G.offset_poly(fp, 0.12), inner, H_WALL + 0.72, stone, 1.0)
@@ -240,7 +268,7 @@ def build(sc, rng, ox=0.0, oy=0.0, with_ground=True):
     G.cap(sc, inner, H_WALL + 0.1, tar, 6.0)
     # wewnetrzna strona attyki (widac z gory)
     inner_rev = inner[::-1]
-    G.walls_loop(sc, inner_rev, H_WALL + 0.1, H_WALL + 0.6, [(brick, 4.0, 0.5 / 4.0)] * len(inner_rev))
+    G.walls_loop(sc, inner_rev, H_WALL + 0.1, H_WALL + 0.6, [(wall_t, 4.0, 0.5 / 4.0)] * len(inner_rev))
     # na dachu: kominy, wentylacja, antena, talerz
     ch_top = sc.texture(Image.new("RGB", (16, 16), (50, 48, 46)), wrap=True)
     G.chimney(sc, ox + 2.0, oy + 2.0, H_WALL, H_WALL + 2.2, brick, ch_top)
@@ -255,11 +283,20 @@ def build(sc, rng, ox=0.0, oy=0.0, with_ground=True):
     # rynny / rury spustowe
     for (x, y) in (P(12.05, 0.2), P(-0.15, 9.8), P(9.6, 10.05)):
         G.box(sc, x, y, 0.0, x + 0.12, y + 0.12, H_WALL - 0.3, dark)
-    # klimatyzator na scianie wschodniej + talerz satelitarny
+    # klimatyzator na scianie wschodniej + talerz satelitarny (nie w Polsce lat 90.)
+    if not PL:
+        _ac_dish(sc, ox, oy, metal, dark)
+    _rest(sc, rng, ox, oy, P, dark, with_ground)
+
+
+def _ac_dish(sc, ox, oy, metal, dark):
     G.box(sc, ox + 12.0, oy + 2.0, 5.2, ox + 12.35, oy + 2.9, 5.8, metal, tile=1.0)
     white = sc.texture(Image.new("RGB", (8, 8), (200, 200, 196)), wrap=True)
     G.cylinder(sc, ox + 12.25, oy + 4.6, 0.35, 8.2, 8.25, white, white, n=12)
     G.box(sc, ox + 12.0, oy + 4.55, 8.0, ox + 12.25, oy + 4.65, 8.25, dark)
+
+
+def _rest(sc, rng, ox, oy, P, dark, with_ground):
     # neon 'PIWO' w oknie frontu, kufel w oknie bocznym, kaseton PUB nad drzwiami
     p_neon = sc.texture(neon_tex("PIWO", color=(255, 60, 90)))
     G.panel(sc, (ox + 2.95, oy + 10), (ox + 0.6, oy + 10), 1.9, 2.75, p_neon, flags=F_EMISSIVE, out=0.03)
