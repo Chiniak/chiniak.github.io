@@ -32,6 +32,7 @@ header button:hover{background:#00000055}
 #stars span{color:#3b3e47;font-size:16px}#stars span.on{color:#5aa9ff;text-shadow:0 0 6px #5aa9ff}
 #stars span.on.r{color:#ff4b4b;text-shadow:0 0 6px #ff4b4b}
 #stars .pol{font-style:normal;font-size:12px;color:#a3a5ad;margin-left:6px;white-space:nowrap}
+#stars .pol.call{color:#ffc53d;font-weight:700;margin-left:4px}
 #mini{position:absolute;right:8px;top:64px;width:200px;height:100px;border-radius:8px;border:1px solid #ffffff22;background:#000;cursor:pointer}
 #bot{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#0000,#0b0c0fe8 22%);padding:20px 8px 8px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
 #cards{display:flex;gap:6px;overflow-x:auto;pointer-events:auto;padding-bottom:2px}
@@ -89,7 +90,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px}
 <header><div class="wrap">
 <h1>Ostatni gwizdek</h1>
 <p>Noc przed meczem. Prowadź ekipę przez miasto, pilnuj morale i kondycji, nie daj się zgarnąć.</p>
-<div class="hb"><button id="bMis">Misje</button><button id="bPause">Pauza</button><button id="bRe">Od nowa</button></div>
+<div class="hb"><button id="bMis">Misje</button><button id="bPause">Pauza</button><button id="bRe">Od nowa</button><button id="bSnd" aria-pressed="true">Dźwięk: wł.</button></div>
 </div></header>
 
 <div id="game">
@@ -117,7 +118,7 @@ footer{padding:20px 0 40px;color:var(--mut);font-size:14px}
 <div><b>Kamera</b> kursor przy krawędzi ekranu, strzałki, środkowy przycisk, minimapa; na dotyku przeciągnij palcem</div><div><b>Zoom</b> kółko myszy (Ctrl + kółko na touchpadzie), klawisze + i −</div>
 <div><b>Zdolności</b> Q Lider · W Szczur · E Chuligan · R Raver · T Motocyklista · Y Bulch</div>
 <div><b>Drzwi</b> podejdź pod pub, sklep, dom lub dilera – akcje pojawią się nad kartami</div>
-<div><b>Demolka</b> prawy klik na aucie, kiosku lub budce telefonicznej – ekipa je rozwala (kasa, ale i alarm)</div><div><b>Ogień</b> raca podpala kosze, kontenery, kioski, auta, motocykle i sklepy; płonące auto wybucha</div><div><b>Inne</b> P pauza · Spacja centruje kamerę · Esc anuluje celowanie</div>
+<div><b>Świadkowie</b> przechodzień, który widzi przestępstwo, staje i dzwoni na 999 (telefon z paskiem nad głową). Prawy klik na nim – najbliższy z ekipy biegnie go zastraszyć; w trójkę uciszacie wszystkich dzwoniących w okolicy. Alt/Ctrl + prawy klik – pobicie (świadkowie dzwonią wtedy dwa razy szybciej)</div><div><b>Demolka</b> prawy klik na aucie, kiosku lub budce telefonicznej – ekipa je rozwala (kasa, ale i alarm)</div><div><b>Ogień</b> raca podpala kosze, kontenery, kioski, auta, motocykle i sklepy; płonące auto wybucha</div><div><b>Inne</b> P pauza · Spacja centruje kamerę · Esc anuluje celowanie</div>
 </div>
 </div></section>
 <footer><div class="wrap">Fikcyjne miasto, fikcyjne ekipy. Gra jest satyrą – w prawdziwym życiu policja wygrywa.</div></footer>
@@ -259,9 +260,127 @@ const crew=()=>S.ents.filter(e=>e.k==='crew'&&!e.gone);
 const leader=()=>S.ents.find(e=>e.k==='crew'&&e.role==='leader'&&!e.gone);
 function add(o){o.id=S.nid++;S.ents.push(o);return o}
 function addCrew(role,x,y,name){const R=ROLES[role];return add({k:'crew',role,name,x,y,hp:R.hp,mhp:R.hp,st:100,mo:70,alc:0,drg:0,path:[],tgt:0,cd:0,ab:0,down:0,car:0,face:0,chan:null,sprint:0,mt:0,order:0,sw:0,wob:Math.random()*6})}
+/* =====================================================================
+   ŚWIADKOWIE: przechodnie dzwonią na policję, ekipa może ich zastraszyć
+   ---------------------------------------------------------------------
+   Stany cywila (e.st):
+     idle   – spokojny, spaceruje chodnikiem
+     report – widział przestępstwo: staje, wyciąga telefon, nad głową
+              rośnie pasek (CIV.CALL_T s). Gdy dojdzie do końca, policja
+              dostaje zgłoszenie z lokalizacją (addHeat → report()).
+     intim  – zastraszony: chowa albo upuszcza telefon, unosi ręce
+     flee   – ucieka z miejsca zdarzenia
+     cower  – kuca ze strachu
+     panic  – ucieka przed ogniem, wybuchem albo bójką, ale nie dzwoni
+   Zastraszony cywil przez CIV.SILENT s nie zadzwoni i ignoruje zamieszki.
+
+   Sterowanie:
+     PPM na cywilu        – najbliższy z ekipy (najchętniej Chuligan)
+                            biegnie go zastraszyć
+     Alt/Ctrl + PPM       – pobicie (podnosi alarm, a świadkowie pobicia
+                            przez CIV.PANIC_DUR s dzwonią dwa razy szybciej)
+     podbiegnięcie        – ekipa w ruchu, która wpadnie na dzwoniącego,
+                            też przerywa mu rozmowę
+     okrzyk grupy         – jeśli przy zastraszającym stoi ≥ 3 osób z
+                            ekipy, uciszają wszystkich dzwoniących w pobliżu
+   ===================================================================== */
+const CIV={
+ CALL_T:4,            // ile trwa dodzwonienie się na 999 (s)
+ PANIC_CALL_T:2,      // to samo po zobaczeniu pobicia: dwa razy szybciej
+ PANIC_DUR:60,        // jak długo trwa ta panika po pobiciu (s)
+ INTIM_R:36,          // promień zastraszenia (ok. 3,5 m; 10 px = 1 m)
+ RUSH_R:30,           // podbiegnięcie w biegu przerywa telefon
+ INTIM_T:1.4,         // ręce w górę, zanim ucieknie / kucnie
+ SILENT:60,           // po zastraszeniu nie dzwoni przez tyle s
+ FLEE_T:7, COWER_T:12, PANIC_T:6,
+ SHOUT_R:220,         // zasięg okrzyku grupy
+ SHOUT_CREW:3,        // ile osób z ekipy musi być razem
+ SHOUT_CREW_R:150
+};
 const PEDS=[{face:'babcia',nm:'Przechodnia',sub:'babcia z zakupami',sp:28},{face:'biznesmen',nm:'Przechodzień',sub:'wraca z biura',sp:46},{face:'studentka',nm:'Przechodnia',sub:'studentka po zajęciach',sp:44},{face:'dziadek',nm:'Przechodzień',sub:'dziadek z gazetą',sp:32}];
-const PED_SAY=['Ratunku!','Policja!','Bandyci!','Uciekać!','Co wy wyprawiacie?!','Zostawcie nas!'];
-function addPed(v,x,y){return add({k:'ped',v,x,y,path:[],rp:0,face:Math.random()*6,panic:0,called:0,down:0,wait:Math.random()*3,walked:0})}
+const PED_SAY=['Ratunku!','Bandyci!','Uciekać!','Co wy wyprawiacie?!'];
+const PED_GIVE=['Dobra, dobra!','Nic nie widziałem!','Nie bijcie!','Już chowam!','Spokojnie, panowie…'];
+function addPed(v,x,y){return add({k:'ped',v,x,y,st:'idle',stT:0,path:[],rp:0,face:Math.random()*6,down:0,wait:Math.random()*3,walked:0,silent:0,fast:0,call:null})}
+const pedSilent=e=>e.silent>S.t;
+
+/* ---------- dźwięk: wybieranie 999 i sygnał połączenia ---------- */
+let AC=null,SOUND=(()=>{try{return localStorage.getItem('og_snd')!=='0'}catch(_){return true}})();
+function tone(f,d,v,t0){if(!SOUND)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+t0;o.frequency.value=f;o.connect(g);g.connect(AC.destination);
+ g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.03)}catch(_){}}
+const sndDial=()=>{for(let i=0;i<3;i++){tone(852,.1,.035,i*.16);tone(1477,.1,.035,i*.16)}};   // DTMF „9 9 9”
+const sndRing=()=>{tone(440,.45,.03,0);tone(480,.45,.03,0)};
+const sndShush=()=>{tone(180,.18,.05,0);tone(120,.25,.04,.05)};
+function onScreen(e){const [x,y]=P(e.x,e.y);return x>cam.x-40&&x<cam.x+vw/Z+40&&y>cam.y-40&&y<cam.y+vh/Z+60}
+
+/* ---------- świadek: start i koniec telefonu ---------- */
+// cr = {n, x, y, done} – jedno przestępstwo; kilku świadków może dzwonić w tej samej sprawie.
+function startCall(p,cr){
+ if(p.st==='report'){p.call.crimes.push(cr);return}
+ p.st='report';p.path=[];p.face=Math.atan2(cr.y-p.y,cr.x-p.x);
+ p.call={t:0,dur:S.t<p.fast?CIV.PANIC_CALL_T:CIV.CALL_T,crimes:[cr]};
+ if(onScreen(p))sndDial();
+}
+function completeCall(p){
+ let n=0;for(const cr of p.call.crimes)if(!cr.done){cr.done=1;n+=cr.n}
+ const last=p.call.crimes[p.call.crimes.length-1];p.call=null;
+ if(n){S.heat=Math.min(100,S.heat+n*MISSIONS[S.mi].hm);S.lastCrime=S.t}
+ report(last.x,last.y);                                            // zgłoszenie z lokalizacją do policji
+ ftext(p.x,p.y-12,'Policja już jedzie!','#9ad0ff');
+ if(S.t-(S.callMsgT??-99)>6){S.callMsgT=S.t;msg(`${PEDS[p.v].nm} dodzwonił${p.v%2?'':'a'} się na 999 – policja zna wasze położenie.`)}
+ if(onScreen(p))sndRing();
+ p.st='panic';p.stT=CIV.PANIC_T;p.thx=last.x;p.thy=last.y;p.path=[];
+}
+
+/* ---------- zastraszanie ---------- */
+function intimidate(p,u,quiet){
+ const was=p.st==='report';
+ p.call=null;p.st='intim';p.stT=CIV.INTIM_T;p.path=[];p.silent=S.t+CIV.SILENT;p.thx=u.x;p.thy=u.y;
+ p.face=Math.atan2(u.y-p.y,u.x-p.x);
+ if(was&&Math.random()<.5)fx({type:'phone',x:p.x+ri(-6,6),y:p.y+ri(-4,6),dur:20});   // telefon ląduje na chodniku
+ if(!quiet){ftext(p.x,p.y-12,PED_GIVE[ri(0,PED_GIVE.length-1)],'#ffe9a8');u.sw=.25;if(onScreen(p))sndShush()}
+ return was;
+}
+// Pojedyncze zastraszenie albo okrzyk całej grupy, gdy ekipa trzyma się razem.
+function intimidateAt(p,u){
+ const crewNear=crew().filter(c=>!c.down&&!c.car&&dist(c,u)<CIV.SHOUT_CREW_R).length;
+ if(crewNear>=CIV.SHOUT_CREW){
+  let n=0;for(const q of S.ents)if(q.k==='ped'&&!q.gone&&!(q.down>0)&&(q===p||q.st==='report')&&dist(q,u)<CIV.SHOUT_R&&los(u.x,u.y,q.x,q.y)){if(intimidate(q,u,q!==p))n++}
+  fx({type:'ring',x:u.x,y:u.y,r:CIV.SHOUT_R,col:'#ff6b3d',dur:.7});ftext(u.x,u.y-16,'WYPAD STĄD!','#ff6b3d');
+  if(onScreen(u))sndShush();
+  msg(n>1?`Ekipa ryczy chórem – ${n} świadków chowa telefony.`:`${u.name} z kolegami ucisza świadka.`);
+ }else{if(intimidate(p,u))msg(`${u.name} ucisza świadka. Telefon schowany.`)}
+}
+// Pobicie: alarm w górę, a kto to widział, dzwoni dwa razy szybciej.
+function assaultPed(p,src){
+ p.down=8;p.call=null;p.st='idle';p.silent=S.t+CIV.SILENT;p.path=[];
+ fx({type:'hit',x:p.x,y:p.y,dur:.4});
+ for(const q of S.ents)if(q.k==='ped'&&q!==p&&!q.gone&&!(q.down>0)&&dist(q,p)<POL.VIEW_CIV&&los(q.x,q.y,p.x,p.y)){q.fast=S.t+CIV.PANIC_DUR;if(q.st==='report'&&q.call)q.call.dur=Math.min(q.call.dur,CIV.PANIC_CALL_T)}
+ if(S.t-(S.assaultMsgT??-99)>8){S.assaultMsgT=S.t;msg('Pobicie na oczach ludzi – świadkowie w panice dzwonią dwa razy szybciej!')}
+ addHeat(src?.k==='car'?10:6,p.x,p.y,src?.k==='car'?'alarm':undefined);
+}
+
+/* ---------- rozkaz z prawego przycisku myszy ---------- */
+function orderPed(p,beat){
+ const cand=crew().filter(u=>!u.down&&!u.car&&!u.chan);if(!cand.length)return;
+ // Najbliższy, z premią dla Chuligana i dla zaznaczonych.
+ const score=u=>dist(u,p)*(u.role==='hooligan'?.6:1)*(S.sel.includes(u.id)?.8:1);
+ const u=cand.reduce((a,b)=>score(a)<=score(b)?a:b);
+ u.pedJob={id:p.id,beat};u.tgt=0;u.order=0;u.path=[];
+ fx({type:'mark',x:p.x,y:p.y,col:beat?'#ff5050':'#ff9a3d',dur:.5});
+ msg(beat?`${u.name} idzie spuścić łomot przechodniowi.`:p.st==='report'?`${u.name} biegnie uciszyć świadka!`:`${u.name} idzie postraszyć przechodnia.`);
+}
+// Wywoływane z crewUpdate: prowadzi jednostkę do cywila i wykonuje akcję.
+function pedJob(u,sp,dt){
+ const j=u.pedJob,p=byId(j.id);
+ if(!p||p.gone||p.down>0||(!j.beat&&pedSilent(p)&&p.st!=='report')){u.pedJob=null;return false}
+ const d=dist(u,p);
+ if(d<=(j.beat?22:CIV.INTIM_R)){u.path=[];u.face=Math.atan2(p.y-u.y,p.x-u.x);u.pedJob=null;
+  if(j.beat){u.sw=.2;assaultPed(p,u)}else intimidateAt(p,u);return true}
+ chase(u,p.x,p.y,sp*1.15,dt);u.st=Math.max(0,u.st-dt*1.4);return true;
+}
+
+/* ---------- co straszy cywila (bez dzwonienia) ---------- */
 function pedThreat(e){let th=null,td=1e9;
  for(const u of crew()){if(u.car||u.down)continue;const tg=u.tgt?byId(u.tgt):null;
   if(!(u.sw>0||u.chan||(tg&&dist(u,tg)<45)))continue;const d=dist(u,e);if(d<190&&d<td){td=d;th=u}}
@@ -270,19 +389,39 @@ function pedThreat(e){let th=null,td=1e9;
  for(const f of S.fx)if((f.type==='boom'||f.type==='flare'||f.type==='shot')&&Math.hypot((f.x??f.x0)-e.x,(f.y??f.y0)-e.y)<240)return{x:f.x??f.x0,y:f.y??f.y0};
  for(let i=0;i<lots.length;i++)if(S.lotS[i].fire>0&&Math.hypot(lots[i].dx-e.x,lots[i].dy-e.y)<210)return{x:lots[i].dx,y:lots[i].dy};
  return null}
+function runFrom(e,sp,dt){e.rp-=dt;
+ if(!e.path.length||e.rp<=0){const a=Math.atan2(e.y-e.thy,e.x-e.thx)+(Math.random()-.5)*.9;e.path=astar(e.x,e.y,e.x+Math.cos(a)*9*T,e.y+Math.sin(a)*9*T);e.rp=1.3}
+ stepMove(e,sp,dt)}
+
+/* ---------- maszyna stanów cywila ---------- */
 function pedUpdate(e,dt){
- if(e.down>0){e.down-=dt;if(e.down<=0){e.panic=7;e.thx=e.x+1;e.thy=e.y}return}
- e.tchk=(e.tchk||0)-dt;
- if(e.tchk<=0){e.tchk=.25;const th=pedThreat(e);
-  if(th){if(e.panic<=0){e.path=[];e.rp=0;if(Math.random()<.45)ftext(e.x,e.y-12,PED_SAY[ri(0,PED_SAY.length-1)],'#ffe9a8')}e.panic=6;e.thx=th.x;e.thy=th.y}}
+ if(e.down>0){e.down-=dt;if(e.down<=0){e.st='flee';e.stT=CIV.FLEE_T;e.thx=e.x+1;e.thy=e.y}return}
  const sp=PEDS[e.v].sp;
- if(e.panic>0){e.panic-=dt;e.rp-=dt;
-  if(!e.path.length||e.rp<=0){const a=Math.atan2(e.y-e.thy,e.x-e.thx)+(Math.random()-.5)*.9;e.path=astar(e.x,e.y,e.x+Math.cos(a)*9*T,e.y+Math.sin(a)*9*T);e.rp=1.3}
-  stepMove(e,sp*2.4,dt);return}
+ switch(e.st){
+  case 'report':{                                       // 2. dzwoni na policję
+   e.call.t+=dt;
+   // Jednostka ekipy wpadająca na niego w biegu przerywa rozmowę.
+   for(const u of crew())if(!u.down&&!u.car&&dist(u,e)<CIV.RUSH_R&&S.t-(u.mv??-9)<.15){intimidateAt(e,u);return}
+   if(e.call.t>=e.call.dur)completeCall(e);
+   return}
+  case 'intim':{                                        // 3. ręce w górę
+   e.stT-=dt;if(e.stT<=0){const cow=Math.random()<.45;e.st=cow?'cower':'flee';e.stT=cow?CIV.COWER_T:CIV.FLEE_T}
+   return}
+  case 'cower':{e.stT-=dt;if(e.stT<=0)e.st='idle';return}           // 4a. kuca
+  case 'flee':case 'panic':{                                         // 4b. ucieka
+   e.stT-=dt;if(e.stT<=0){e.st='idle';e.path=[];return}
+   runFrom(e,sp*2.4,dt);return}
+ }
+ // 1. spokojny spacer; zastraszony ignoruje zamieszki
+ if(!pedSilent(e)){e.tchk=(e.tchk||0)-dt;
+  if(e.tchk<=0){e.tchk=.25;const th=pedThreat(e);
+   if(th){e.st='panic';e.stT=CIV.PANIC_T;e.thx=th.x;e.thy=th.y;e.path=[];e.rp=0;if(Math.random()<.4)ftext(e.x,e.y-12,PED_SAY[ri(0,PED_SAY.length-1)],'#ffe9a8');return}}}
  if(e.wait>0){e.wait-=dt;return}
  if(!e.path.length){if(e.walked){e.walked=0;e.wait=1+Math.random()*5;return}
   const a=Math.random()*6.283,r=(4+Math.random()*10)*T;e.path=astar(e.x,e.y,e.x+Math.cos(a)*r,e.y+Math.sin(a)*r);e.walked=1;if(!e.path.length)e.wait=1;return}
- stepMove(e,sp,dt)}
+ stepMove(e,sp,dt);
+}
+/* ===================== koniec modułu świadków ===================== */
 function addEnemy(k,x,y,boss){const cop=k==='cop';return add({k,x,y,hx:x,hy:y,hp:boss?150:cop?90:60,mhp:boss?150:cop?90:60,sp:cop?102:boss?92:96,dmg:boss?13:cop?9:8,boss:boss?1:0,cd:0,path:[],tgt:0,stun:0,rp:0,face:Math.random()*6,arr:0,rcd:0,sw:0,dance:0})}
 function newState(mi){
  const m=MISSIONS[mi];build(m);
@@ -520,6 +659,7 @@ function crewUpdate(u,dt,L){
  if(u.drg>=100){u.drg=60;u.mo-=20;knock(u,18,'odlatuje po prochach');return}
  const sp=R.sp*(u.st<5?.55:1)*(u.alc>70?.8:1)*(u.drg>30?1.15:1)*(u.sprint>0?1.7:1)*(u.mo<20?.85:1);
  if(u.chan){u.chan.t-=dt;if(u.chan.t<=0)finishChan(u);return}
+ if(u.pedJob&&pedJob(u,sp,dt))return;
  let tg=u.tgt?byId(u.tgt):null;if(tg&&(SMASH[tg.k]?(tg.wreck||tg.driver||tg.burn>0):tg.hp<=0))tg=null;if(!tg)u.tgt=0;const oR=tg&&SMASH[tg.k]?SMASH[tg.k]:0;
  if(!tg&&!u.order&&!u.path.length){let best=null,bd=u.role==='leader'?R.range:110;if(u.role==='leader'&&S.t-(u.mv??-9)<.3)bd=0;for(const e of S.ents)if((e.k==='rival'||e.k==='cop')&&!e.gone){const d=dist(u,e);if(d<bd&&(u.role!=='leader'||los(u.x,u.y,e.x,e.y))){bd=d;best=e}}if(best){u.tgt=best.id;tg=best}}
  let moving=false;
@@ -534,7 +674,8 @@ function crewUpdate(u,dt,L){
    ---------------------------------------------------------------------
    Zasady:
    1. Alarm (S.heat 0–100, poziom 0–5 = gwiazdki) rośnie tylko, gdy
-      przestępstwo ktoś zauważy: przechodzień, policjant albo kamera
+      przestępstwo ktoś zauważy: policjant albo kamera od razu,
+      przechodzień dopiero gdy się dodzwoni (moduł świadków); kamera
       CCTV (w zasięgu wzroku i bez ściany po drodze). Strzały i wybuchy
       słychać dalej, także zza rogu. Alarmy (sklep, samochód, potrącony
       przechodzień) zgłaszają się same. Gdy jest spokojnie i żaden
@@ -592,20 +733,22 @@ function initPolice(){
 function addHeat(n,x,y,how){
  const lvl0=wantedLevel();
  const w=findWitnesses(x,y,how);
- if(!w.cop&&!w.civ&&!w.cam&&how!=='alarm')return;          // nikt nie widział: alarm nie rośnie
+ if(!w.cop&&!w.cam&&how!=='alarm'){
+  // Widzieli to tylko przechodnie: alarm wzrośnie dopiero, gdy któryś się dodzwoni (moduł świadków).
+  if(w.civs.length){const cr={n,x,y,done:0};for(const p of w.civs)startCall(p,cr)}
+  return}                                                   // nikt nie widział: alarm nie rośnie
  S.heat=Math.min(100,S.heat+n*MISSIONS[S.mi].hm);S.lastCrime=S.t;
  report(x,y);
  if(w.cop){w.cop.st='engage';w.cop.lastSeen=S.t;w.cop.lx=x;w.cop.ly=y;S.copContact=S.t}
- if(w.civ&&S.callT<=0){S.callT=10;ftext(w.civ.x,w.civ.y-12,'Dzwoni na 999!','#9ad0ff');msg('Przechodzień widział zajście i dzwoni na policję.')}
  if(w.cam){w.cam.flash=1.5;if(S.camMsgT<=0){S.camMsgT=14;msg('Kamera CCTV nagrała zajście – zgłoszenie idzie na komisariat.')}}
  if(wantedLevel()>lvl0&&wantedLevel()>=3&&lvl0<3)msg('Alarm rośnie – posiłki ściągają z całego miasta.');
 }
 function findWitnesses(x,y,how){
- const loud=how==='loud',w={cop:null,civ:null,cam:null};let dc=1e9,dv=1e9;
+ const loud=how==='loud',w={cop:null,civ:null,cam:null,civs:[]};let dc=1e9,dv=1e9;
  const sees=(e,r)=>{const d=Math.hypot(e.x-x,e.y-y);return(loud&&d<POL.HEAR)||(d<r&&los(e.x,e.y,x,y))?d:-1};
  for(const e of S.ents){if(e.gone)continue;let d;
   if(e.k==='cop'&&!(e.stun>0)&&(d=sees(e,POL.VIEW_COP))>=0&&d<dc){dc=d;w.cop=e}
-  else if(e.k==='ped'&&!(e.down>0)&&(d=sees(e,POL.VIEW_CIV))>=0&&d<dv){dv=d;w.civ=e}
+  else if(e.k==='ped'&&!(e.down>0)&&!pedSilent(e)&&(d=sees(e,POL.VIEW_CIV))>=0){w.civs.push(e);if(d<dv){dv=d;w.civ=e}}
   else if(e.k==='cctv'&&!w.cam&&Math.hypot(e.x-x,e.y-y)<POL.VIEW_CAM&&los(e.x,e.y,x,y))w.cam=e}
  return w;
 }
@@ -766,7 +909,7 @@ function carUpdate(c,dt){
  const px=c.x,py=c.y;
  if(c.path.length){const [tx,ty]=c.path[0];const want=Math.atan2(ty-c.y,tx-c.x);let da=((want-c.a+Math.PI*3)%(Math.PI*2))-Math.PI;c.a+=clamp(da,-dt*(bike?8:6),dt*(bike?8:6));stepMove(c,bike?290:230,dt)}
  c.v=Math.hypot(c.x-px,c.y-py)/dt;
- if(c.v>40)for(const e of S.ents)if(e.k==='ped'&&!e.gone&&!(e.down>0)&&dist(e,c)<(bike?18:24)){e.down=6;e.path=[];push(e,c.x,c.y,30);addHeat(10,e.x,e.y,'alarm');fx({type:'hit',x:e.x,y:e.y,dur:.4});msg(`${PEDS[e.v].nm} potrącony – świadkowie dzwonią po karetkę i policję.`)}
+ if(c.v>40)for(const e of S.ents)if(e.k==='ped'&&!e.gone&&!(e.down>0)&&dist(e,c)<(bike?18:24)){push(e,c.x,c.y,30);assaultPed(e,c);msg(`${PEDS[e.v].nm} potrącony – świadkowie dzwonią po karetkę i policję.`)}
  if(c.v>40)for(const e of S.ents)if((e.k==='rival'||e.k==='cop')&&!e.gone&&e.rcd<=0&&dist(e,c)<(bike?18:24)){e.rcd=1;e.stun=bike?1:1.4;hitEnemy(e,bike?18:30,d);push(e,c.x,c.y,34);addHeat(e.k==='cop'?8:3,e.x,e.y);fx({type:'hit',x:e.x,y:e.y,dur:.4})}
 }
 function end(win,why){
@@ -791,7 +934,7 @@ const toW=(sx,sy)=>I2W(...toI(sx,sy));
 function hitObjAt(o,ix,iy){const [px,py]=P(o.x,o.y);const w=o.k==='car'?28:o.k==='kiosk'?18:10,up=o.k==='car'?30:o.k==='kiosk'?46:50;return Math.abs(ix-px)<w&&iy<py+14&&iy>py-up}
 function hitBody(e,ix,iy){const [px,py]=P(e.x,e.y);return Math.abs(ix-px)<13&&iy<py+7&&iy>py-38}
 function setZoom(nz,sx,sy){const [ix,iy]=toI(sx,sy);Z=clamp(nz,.5,1.7);zset=true;cam.x=ix-sx/Z;cam.y=iy-sy/Z;clampCam()}
-let aim=null,drag=null,keys={},mouseW=null,mouseS=null,gm=null;
+let aim=null,drag=null,keys={},mouseW=null,mouseS=null,cmdMods={beat:false},gm=null;
 function setAim(role){const u=abilityUnit(role);if(!u)return;if(u.ab>0){msg(`${ROLES[role].ab}: jeszcze ${Math.ceil(u.ab)} s`);return}
  if(role==='hooligan'||role==='raver'||role==='bulch'){aim=role;msg(role==='bulch'?'Kliknij, dokąd Bulch ma pchnąć przeszkodę.':'Kliknij cel na mapie.');renderActs(true)}else useAbility(role)}
 function pickCrew(sx,sy){const [ix,iy]=toI(sx,sy),[wx,wy]=I2W(ix,iy);let best=null,bd=1e9;
@@ -800,6 +943,8 @@ function pickCrew(sx,sy){const [ix,iy]=toI(sx,sy),[wx,wy]=I2W(ix,iy);let best=nu
 function selectAt(sx,sy,add){const u=pickCrew(sx,sy);
  if(u){if(add){S.sel=S.sel.includes(u.id)?S.sel.filter(i=>i!==u.id):[...S.sel,u.id]}else S.sel=[u.id];return true}return false}
 function command(wx,wy,ix,iy){
+ const ped=ix!=null?S.ents.find(e=>e.k==='ped'&&!e.gone&&!(e.down>0)&&hitBody(e,ix,iy)):null;
+ if(ped){orderPed(ped,cmdMods.beat);return}
  const sel=S.sel.map(byId).filter(u=>u&&!u.down);if(!sel.length)return;
  const en=S.ents.find(e=>(e.k==='rival'||e.k==='cop')&&!e.gone&&(ix!=null?hitBody(e,ix,iy):Math.hypot(e.x-wx,e.y-wy)<18));
  const ob=!en&&ix!=null?S.ents.find(o=>SMASH[o.k]&&!o.gone&&!o.wreck&&!o.driver&&!(o.burn>0)&&hitObjAt(o,ix,iy)):null;
@@ -808,7 +953,7 @@ function command(wx,wy,ix,iy){
  let k=0;
  for(const u of sel){
   if(u.car){const c=byId(u.car);if(c&&c.driver===u.id){c.path=astar(c.x,c.y,wx,wy)}continue}
-  u.chan=null;
+  u.chan=null;u.pedJob=null;
   if(en){u.tgt=en.id;u.order=0;u.path=[];continue}
   u.tgt=0;u.order=1;
   const a=k*2.4,r=k?14+k*4:0;let tx=wx+Math.cos(a)*r,ty=wy+Math.sin(a)*r;if(!free(tx,ty)){tx=wx;ty=wy}
@@ -831,6 +976,7 @@ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();mouseW=
 cv.addEventListener('pointerup',e=>{
  if(!drag)return;const d=drag;drag=null;const [ix,iy]=toI(d.x,d.y),[wx,wy]=I2W(ix,iy);
  if(d.b===1)return;
+ cmdMods.beat=e.altKey||e.ctrlKey;
  if(d.b===2){if(aim){aim=null;renderActs(true);return}command(wx,wy,ix,iy);return}
  if(d.moved&&!d.touch){const [ax,ay]=toI(Math.min(d.sx,d.x),Math.min(d.sy,d.y)),[bx,by]=toI(Math.max(d.sx,d.x),Math.max(d.sy,d.y));
   const s=crew().filter(u=>{if(u.car&&u.role!=='biker')return false;const [px,py]=P(u.x,u.y);return px>=ax-6&&px<=bx+6&&py-14>=ay-20&&py-14<=by+20}).map(u=>u.id);
@@ -1316,9 +1462,26 @@ function outfitKey(e){return e.k==='ped'?'ped'+e.v:e.k==='crew'?e.role:e.k==='ri
 function humanFrame(e){if((e.k==='crew'||e.k==='ped')&&e.down)return 7;if(e.sw>0)return e.sw>.1?6:5;if(S.t-(e.mv??-9)<.12)return((Math.floor((e.ws||0)/(Math.PI/2))%4)+4)%4;return 4}
 function drawHuman(e,x,y){const fr=humanFrame(e);let d=dir8(e.face||0);const s=SPR.h[outfitKey(e)][d][fr];ctx.drawImage(s,x-HAX,y-HAY,HW,HH)}
 function flames(x,y,s,t,seed){const f=SPR.flame[Math.floor(t*14+seed)%8];ctx.globalCompositeOperation='lighter';ctx.drawImage(SPR.fglow,x-40*s,y-50*s,80*s,80*s);ctx.drawImage(f,x-24*s,y-62*s,48*s,70*s);ctx.globalCompositeOperation='source-over'}
+// Wskaźnik nad cywilem: pulsujący telefon z paskiem postępu, przekreślony telefon (zastraszony), „!” (panika).
+function drawPedIcon(e,x,y,t){
+ const top=y-48*OUTFITS['ped'+e.v].sc;
+ if(e.st==='report'&&e.call){const p=Math.min(1,e.call.t/e.call.dur),fast=e.call.dur<CIV.CALL_T,pul=1+.18*Math.abs(Math.sin(t*(fast?14:8)));
+  ctx.save();ctx.translate(x,top-12);ctx.scale(pul,pul);
+  ctx.fillStyle='rgba(10,12,16,.85)';ctx.beginPath();ctx.arc(0,0,11,0,7);ctx.fill();
+  ctx.strokeStyle=p>.7?'#ff4b4b':'#ffc53d';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,11,-Math.PI/2,-Math.PI/2+p*Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#e9eef8';ctx.fillRect(-3.5,-6,7,12);ctx.fillStyle=p>.7?'#ff6b6b':'#7fd0ff';ctx.fillRect(-2.5,-4.5,5,7.5);ctx.restore();
+  ctx.fillStyle='rgba(10,12,16,.85)';ctx.fillRect(x-15,top+2,30,5);ctx.fillStyle=p>.7?'#ff4b4b':'#ffc53d';ctx.fillRect(x-14,top+3,28*p,3);
+  if(fast){ctx.fillStyle='#ff4b4b';ctx.font='700 10px Barlow';ctx.fillText('×2',x+18,top-14)}}
+ else if(pedSilent(e)&&(e.st==='intim'||e.st==='cower'||e.st==='flee'||S.t-(e.silent-CIV.SILENT)<8)){ctx.globalAlpha=.85;
+  ctx.fillStyle='#9a9ca3';ctx.fillRect(x-3,top-14,6,10);ctx.strokeStyle='#ff4b4b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-7,top-3);ctx.lineTo(x+7,top-15);ctx.stroke();ctx.globalAlpha=1}
+ else if(e.st==='panic'||e.st==='flee'){ctx.fillStyle='#ffd36b';ctx.font='700 14px Barlow';ctx.fillText('!',x,top+4-Math.abs(Math.sin(t*9+e.id))*3)}
+}
 function drawEnt(e,t){const [x,y]=P(e.x,e.y);
  switch(e.k){
-  case 'crew':case 'rival':case 'cop':case 'dealer':case 'ped':{if(e.dance){ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(t*8+e.id)*.12);drawHuman(e,0,0);ctx.restore()}else drawHuman(e,x,y);break}
+  case 'ped':if(e.st==='cower'&&!(e.down>0)){ctx.save();ctx.translate(x,y);ctx.scale(1.12,.6);drawHuman(e,0,0);ctx.restore();break}
+   if(e.st==='intim'&&!(e.down>0)){drawHuman(e,x,y);const sc=OUTFITS['ped'+e.v].sc;ctx.strokeStyle=OUTFITS['ped'+e.v].skin;ctx.lineWidth=3;ctx.lineCap='round';
+    for(const s_ of[-1,1]){ctx.beginPath();ctx.moveTo(x+s_*6*sc,y-33*sc);ctx.lineTo(x+s_*9*sc,y-50*sc);ctx.stroke()}ctx.lineCap='butt';break}
+  case 'crew':case 'rival':case 'cop':case 'dealer':{if(e.dance){ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(t*8+e.id)*.12);drawHuman(e,0,0);ctx.restore()}else drawHuman(e,x,y);break}
   case 'pcar':{ctx.drawImage(SPR.pcar[dir16(e.a)],x-VAX,y-VAY,VW,VH);
    // pasek odblaskowy i migający kogut
    const fl=Math.sin(t*14+e.id)>0;ctx.fillStyle=fl?'#3d8bff':'#ff3d3d';circ(x-4,y-27,3);ctx.fillStyle=fl?'#ff3d3d':'#3d8bff';circ(x+4,y-27,3);
@@ -1375,6 +1538,7 @@ function draw(){
  ctx.save();ctx.transform(1,.5,-1,.5,OX,0);
  const pu=.5+.5*Math.sin(t*3);
  ctx.strokeStyle=`rgba(255,197,61,${.45+pu*.4})`;ctx.lineWidth=4;ctx.setLineDash([16,10]);ctx.beginPath();ctx.arc(goal.zx,goal.zy,goal.r,0,7);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='rgba(255,197,61,.09)';ctx.fill();
+ for(const f of S.fx)if(f.type==='phone'){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(.6);ctx.fillStyle='#111';ctx.fillRect(-3,-5,6,10);ctx.fillStyle=f.t<6?'#7fd0ff':'#25313a';ctx.fillRect(-2,-4,4,7);ctx.restore()}
  for(const f of S.fx)if(f.type==='body'){ctx.globalAlpha=Math.min(1,(f.dur-f.t)/2)*.8;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(f.x,f.y,14,8,f.a,0,7);ctx.fill();ctx.globalAlpha=1}
  for(const b of S.ents)if(b.k==='boom'&&!b.gone)for(let k=0;k<3;k++){const r=((t*60+k*70)%210);ctx.strokeStyle=`rgba(208,107,255,${1-r/210})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(b.x,b.y,r,0,7);ctx.stroke()}
  for(const u of crew()){if(u.car)continue;
@@ -1421,7 +1585,7 @@ function draw(){
    if(e.k==='cop'){const fl=Math.sin(t*12+e.id)>0;ctx.fillStyle=fl?'#3d8bff':'#ff3d3d';circ(x,top-2,2.6)}
    if(e.stun>0)for(let k=0;k<3;k++){const a=t*5+k*2.1;ctx.fillStyle='#fff';circ(x+Math.cos(a)*9,y-44+Math.sin(a)*3,1.8)}
    if(e.dance){ctx.fillStyle='#d06bff';ctx.font='700 13px Barlow';ctx.fillText('♪',x+Math.sin(t*4+e.id)*7,y-48-(t*20+e.id*7)%12)}}
-  else if(e.k==='ped'){if(e.panic>0&&!(e.down>0)){ctx.fillStyle='#ffd36b';ctx.font='700 14px Barlow';ctx.fillText('!',x,y-44-Math.abs(Math.sin(t*9+e.id))*3)}}
+  else if(e.k==='ped'&&!(e.down>0))drawPedIcon(e,x,y,t);
   else if(e.k==='dealer'){ctx.fillStyle='#c38bff';ctx.font='700 10px Barlow';ctx.fillText('DILER',x,y-48)}
   else if((e.k==='car'||e.k==='bike')&&e.driver){ctx.fillStyle='#ffc53d';ctx.font='700 12px Barlow';ctx.fillText(e.k==='car'?`${(e.pas||[]).length} w aucie`:'Rusty',x,y-(e.k==='car'?40:52))}
   else if((e.k==='car'||e.k==='kiosk'||e.k==='phone')&&e.hp<e.mhp&&!e.wreck){bars(x,y-(e.k==='car'?34:e.k==='kiosk'?50:56),e,false)}}
@@ -1445,6 +1609,7 @@ function drawMini(){
   if(e.k==='crew'&&!e.car)c=e.role==='leader'?'#ffc53d':'#ff3d6e';else if(e.k==='rival')c='#4f8cff';else if(e.k==='cop'){c='#d8f03c';r=4.5}else if((e.k==='car'||e.k==='bike')&&e.driver){c='#ff3d6e';r=6}else if(e.burn>0){c='#ff8a2a';r=5}
   if(c){const [px,py]=P(e.x,e.y);mctx.fillStyle=c;mctx.fillRect(px*kx-r/2,py*ky-r/2,r,r)}}
  for(const p of S.spawns){const [px,py]=P(p.x,p.y);mctx.strokeStyle='#5aa9ff';mctx.lineWidth=1.5;mctx.strokeRect(px*kx-4,py*ky-4,8,8);if(p.name==='Komisariat'){mctx.fillStyle='#5aa9ff';mctx.fillRect(px*kx-2,py*ky-2,4,4)}}
+ for(const e of S.ents)if(e.k==='ped'&&!e.gone&&e.st==='report'&&Math.sin(performance.now()/120)>-.3){const [px,py]=P(e.x,e.y);mctx.fillStyle='#ffc53d';mctx.fillRect(px*kx-3,py*ky-3,6,6)}
  for(const e of S.ents)if(e.k==='pcar'&&!e.gone){const [px,py]=P(e.x,e.y);mctx.fillStyle=Math.sin(performance.now()/90)>0?'#3d8bff':'#ff3d3d';mctx.fillRect(px*kx-3.5,py*ky-3.5,7,7)}
  mctx.strokeStyle='rgba(255,255,255,.7)';mctx.lineWidth=1.5;mctx.strokeRect(cam.x*kx,cam.y*ky,vw/Z*kx,vh/Z*ky);
 }
@@ -1482,7 +1647,7 @@ function hoverEnt(){if(!mouseS)return null;const [ix,iy]=toI(...mouseS),[wx,wy]=
  for(const e of S.ents){if(e.gone||!(e.k==='rival'||e.k==='cop'||e.k==='dealer'||e.k==='ped')||(e.hp!=null&&e.hp<=0))continue;
   const d=Math.hypot(e.x-wx,e.y-wy);if((hitBody(e,ix,iy)||d<16)&&d<bd){bd=d;best=e}}return best}
 function tgtPanel(){const el=$('tgt'),e=hoverEnt();if(!e){el.hidden=true;tgtSig='';return}
- const [face,nm,sub]=e.k==='ped'?[PEDS[e.v].face,PEDS[e.v].nm,e.down>0?'leży na ulicy':e.panic>0?'w panice ucieka':PEDS[e.v].sub]:e.k==='cop'?['policjant','Policja',COP_ST[e.st]||'patroluje okolicę']:e.k==='dealer'?['diler','Diler','tabletki za gotówkę']:e.boss?['szef','Szef Doków','prowadzi rywali']:[RIVF[e.id%RIVF.length],'Rywal','ekipa gospodarzy'];
+ const [face,nm,sub]=e.k==='ped'?[PEDS[e.v].face,PEDS[e.v].nm,e.down>0?'leży na ulicy':e.st==='report'?`dzwoni na 999 · ${Math.round(100*e.call.t/e.call.dur)}% · PPM: zastrasz`:e.st==='intim'?'ręce do góry':e.st==='cower'?'kuca ze strachu':pedSilent(e)?`zastraszony, milczy (${Math.ceil(e.silent-S.t)} s)`:e.st==='flee'||e.st==='panic'?'ucieka w panice':PEDS[e.v].sub+' · PPM: zastrasz']:e.k==='cop'?['policjant','Policja',COP_ST[e.st]||'patroluje okolicę']:e.k==='dealer'?['diler','Diler','tabletki za gotówkę']:e.boss?['szef','Szef Doków','prowadzi rywali']:[RIVF[e.id%RIVF.length],'Rywal','ekipa gospodarzy'];
  const sig=face+e.id+sub;if(sig!==tgtSig){tgtSig=sig;el.querySelector('img').src=PORT[face+'_f'];el.querySelector('b').textContent=nm;el.querySelector('i').textContent=sub}
  const bar=el.querySelector('.bar');bar.style.display=e.mhp?'':'none';if(e.mhp)bar.firstChild.style.width=clamp(e.hp/e.mhp*100,0,100)+'%';el.hidden=false}
 function hudTick(dt){
@@ -1493,8 +1658,8 @@ function hudTick(dt){
  $('cash').textContent=S.cash;
  tgtPanel();
  const st=Math.ceil(S.heat/20-.001);$('stars').innerHTML=[1,2,3,4,5].map(i=>`<span class="${i<=st?'on'+(i%2?'':' r'):''}">★</span>`).join('');
- {const ac=activeCops(),wv=st>=1&&S.waveT>0&&ac<POL.CAP[st]?` · posiłki za ${Math.ceil(S.waveT)} s`:'';const sp=S.ents.some(e=>e.k==='cop'&&!e.gone&&e.st==='engage'&&S.t-(e.lastSeen??-99)<1.5);
-  $('stars').insertAdjacentHTML('beforeend',`<i class="pol">${st?`${sp?'widzą was':'szukają'} · ${ac}/${POL.CAP[st]}${wv}`:'spokój'}</i>`);
+ {const nc=S.ents.filter(e=>e.k==='ped'&&!e.gone&&e.st==='report').length,ac=activeCops(),wv=st>=1&&S.waveT>0&&ac<POL.CAP[st]?` · posiłki za ${Math.ceil(S.waveT)} s`:'';const sp=S.ents.some(e=>e.k==='cop'&&!e.gone&&e.st==='engage'&&S.t-(e.lastSeen??-99)<1.5);
+  $('stars').insertAdjacentHTML('beforeend',`<i class="pol">${st?`${sp?'widzą was':'szukają'} · ${ac}/${POL.CAP[st]}${wv}`:'spokój'}</i>${nc?`<i class="pol call">· dzwoni: ${nc}</i>`:''}`);
   $('stars').title=`Poziom alarmu ${st}/5. Rośnie, gdy ktoś (przechodzień, policja, kamera) widzi przestępstwo; spada, gdy nikt was nie widzi przez ${POL.DECAY_DELAY} s.`}
  const c=crew(),L=leader();const inZ=c.filter(u=>!u.down&&!u.car&&Math.hypot(u.x-goal.zx,u.y-goal.zy)<goal.r).length;
  $('obj').innerHTML=`<b>${m.name}</b> · lider + ${m.need-1} os. w kręgu CEL (${inZ}/${m.need}) · ekipa: ${c.length}`;
@@ -1518,6 +1683,8 @@ function startMission(mi){$('toast').innerHTML='';newState(mi);renderMap();S.pha
 function togglePause(){if(!S||S.phase!=='play')return;S.pause=!S.pause;$('bPause').textContent=S.pause?'Wznów':'Pauza'}
 $('bPause').onclick=togglePause;
 $('bRe').onclick=()=>{if(S)startMission(S.mi)};
+function setSnd(on){SOUND=on;try{localStorage.setItem('og_snd',on?'1':'0')}catch(_){}$('bSnd').textContent=on?'Dźwięk: wł.':'Dźwięk: wył.';$('bSnd').setAttribute('aria-pressed',on)}
+$('bSnd').onclick=()=>setSnd(!SOUND);setSnd(SOUND);
 $('bMis').onclick=()=>{if(S&&S.phase==='play'){S.pause=true;$('bPause').textContent='Wznów'}brief(S?S.mi:0)};
 $('roles').innerHTML=ORDER.map(r=>`<div class="role"><img src="${PORT[PFACE[r]+'_f']}" alt="${NAMES[r]}"><h3>${ROLES[r].n} <span>· ${NAMES[r]} · ${ROLES[r].key.toUpperCase()} ${ROLES[r].ab}</span></h3><p>${ROLES[r].d}</p></div>`).join('');
 
@@ -1538,7 +1705,7 @@ async function start(d){
 }
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__game={get S(){return S},update,addHeat,wantedLevel,centerOn,get goal(){return goal},get lots(){return lots},rerenderLot,command,useAbility,setAim,startMission,ctxActions};
+window.__game={get S(){return S},update,addHeat,wantedLevel,orderPed,centerOn,get goal(){return goal},get lots(){return lots},rerenderLot,command,useAbility,setAim,startMission,ctxActions};
 }
 </script>
 </body>

@@ -8,7 +8,8 @@
    ---------------------------------------------------------------------
    Zasady:
    1. Alarm (S.heat 0–100, poziom 0–5 = gwiazdki) rośnie tylko, gdy
-      przestępstwo ktoś zauważy: przechodzień, policjant albo kamera
+      przestępstwo ktoś zauważy: policjant albo kamera od razu,
+      przechodzień dopiero gdy się dodzwoni (moduł świadków); kamera
       CCTV (w zasięgu wzroku i bez ściany po drodze). Strzały i wybuchy
       słychać dalej, także zza rogu. Alarmy (sklep, samochód, potrącony
       przechodzień) zgłaszają się same. Gdy jest spokojnie i żaden
@@ -66,20 +67,22 @@ function initPolice(){
 function addHeat(n,x,y,how){
  const lvl0=wantedLevel();
  const w=findWitnesses(x,y,how);
- if(!w.cop&&!w.civ&&!w.cam&&how!=='alarm')return;          // nikt nie widział: alarm nie rośnie
+ if(!w.cop&&!w.cam&&how!=='alarm'){
+  // Widzieli to tylko przechodnie: alarm wzrośnie dopiero, gdy któryś się dodzwoni (moduł świadków).
+  if(w.civs.length){const cr={n,x,y,done:0};for(const p of w.civs)startCall(p,cr)}
+  return}                                                   // nikt nie widział: alarm nie rośnie
  S.heat=Math.min(100,S.heat+n*MISSIONS[S.mi].hm);S.lastCrime=S.t;
  report(x,y);
  if(w.cop){w.cop.st='engage';w.cop.lastSeen=S.t;w.cop.lx=x;w.cop.ly=y;S.copContact=S.t}
- if(w.civ&&S.callT<=0){S.callT=10;ftext(w.civ.x,w.civ.y-12,'Dzwoni na 999!','#9ad0ff');msg('Przechodzień widział zajście i dzwoni na policję.')}
  if(w.cam){w.cam.flash=1.5;if(S.camMsgT<=0){S.camMsgT=14;msg('Kamera CCTV nagrała zajście – zgłoszenie idzie na komisariat.')}}
  if(wantedLevel()>lvl0&&wantedLevel()>=3&&lvl0<3)msg('Alarm rośnie – posiłki ściągają z całego miasta.');
 }
 function findWitnesses(x,y,how){
- const loud=how==='loud',w={cop:null,civ:null,cam:null};let dc=1e9,dv=1e9;
+ const loud=how==='loud',w={cop:null,civ:null,cam:null,civs:[]};let dc=1e9,dv=1e9;
  const sees=(e,r)=>{const d=Math.hypot(e.x-x,e.y-y);return(loud&&d<POL.HEAR)||(d<r&&los(e.x,e.y,x,y))?d:-1};
  for(const e of S.ents){if(e.gone)continue;let d;
   if(e.k==='cop'&&!(e.stun>0)&&(d=sees(e,POL.VIEW_COP))>=0&&d<dc){dc=d;w.cop=e}
-  else if(e.k==='ped'&&!(e.down>0)&&(d=sees(e,POL.VIEW_CIV))>=0&&d<dv){dv=d;w.civ=e}
+  else if(e.k==='ped'&&!(e.down>0)&&!pedSilent(e)&&(d=sees(e,POL.VIEW_CIV))>=0){w.civs.push(e);if(d<dv){dv=d;w.civ=e}}
   else if(e.k==='cctv'&&!w.cam&&Math.hypot(e.x-x,e.y-y)<POL.VIEW_CAM&&los(e.x,e.y,x,y))w.cam=e}
  return w;
 }
