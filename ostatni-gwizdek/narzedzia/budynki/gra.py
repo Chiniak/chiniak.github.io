@@ -1,0 +1,382 @@
+"""Sprite'y budynkow do gry 'Ostatni gwizdek' (noc, rzut i skala gry).
+Skala gry: 1 kafel = 32 px swiata = 3.2 m (10 px/m), dzialka 7x3 kafli = 22.4 x 9.6 m.
+Wysokosci sciskane ZS (budynki nizsze, zeby nie zaslanialy ulic).
+Wyjscie: ../wyniki/gra/*.webp + manifest.json (origin = piksel naroznika NW dzialki, z=0).
+Uzycie: python3 gra.py [nazwa ...]"""
+import sys, os, json
+ARGS, sys.argv = sys.argv[1:], sys.argv[:1]
+import numpy as np
+from PIL import Image, ImageDraw
+import textures as T
+from textures import PPM, shade, jitter
+T.NIGHT = 0.42
+T.SHOP_LIT = True
+import geometry as G
+import buildings as B
+import pub
+import extra as X
+from render import Scene, render, grade, ZF, F_EMISSIVE, F_DOUBLE
+
+pub.NAME = ""
+pub.WIN_LIT = True
+pub.PROPS = False
+
+OUT = "../wyniki/gra"
+os.makedirs(OUT, exist_ok=True)
+LW, LD = 22.4, 9.6
+ZS = 0.66
+GPM = 10.0          # px swiata gry na metr
+SS = 2.0            # rozdzielczosc sprite'a wzgledem px swiata (RS=2)
+NIGHT = dict(sun=(-0.35, 0.55, 0.9), sun_col=(0.30, 0.34, 0.46), sky_col=(0.24, 0.27, 0.38))
+SIGN_BG = (16, 18, 24)
+
+
+def zpx(z):
+    return round(z * ZS * ZF * GPM, 2)
+
+
+# ------------------------------------------------------------ parter: szeroka witryna / pub
+_orig_facade = T.tenement_facade
+
+
+def facade(w_m, floors, rng, style, ground="shop", ground_text="SKLEP", sign_bg=(40, 60, 110),
+           sign_fg=(240, 230, 200), gable=False, firewall=False):
+    if ground not in ("wide", "pubg"):
+        return _orig_facade(w_m, floors, rng, style, ground, ground_text, sign_bg, sign_fg, gable, firewall)
+    img, h = _orig_facade(w_m, floors, rng, style, "none", ground_text, sign_bg, sign_fg, gable, firewall)
+    img = img.convert("RGB")
+    d = ImageDraw.Draw(img)
+    W, H = img.size
+    gy = H - 4.2 * PPM
+    wall = style["wall"]
+    if ground == "wide":
+        d.rectangle([0, gy + 0.1 * PPM, W, H], fill=shade(wall, 0.8))
+        nb = max(1, int(round(w_m / 4.6)))
+        bw = (W - 0.6 * PPM) / nb
+        for i in range(nb):
+            x0 = 0.3 * PPM + i * bw + 0.18 * PPM
+            x1 = 0.3 * PPM + (i + 1) * bw - 0.18 * PPM
+            T.shopfront(d, x0, x1, gy + 0.35 * PPM, H, rng, wall, "", SIGN_BG, (255, 255, 255),
+                        door_side="r" if i % 2 else "l", frame=(46, 44, 42))
+    else:  # pub
+        GREEN, GOLD = pub.GREEN, pub.GOLD
+        d.rectangle([0, gy, W, H], fill=GREEN)
+        n = max(2, int(w_m / 2.6))
+        sw = W / n
+        dk = n // 2
+        for i in range(n):
+            x0, x1 = i * sw + 0.25 * PPM, (i + 1) * sw - 0.25 * PPM
+            if i == dk:
+                pub.pub_door(d, x0 + 0.2 * PPM, x1 - 0.2 * PPM, H, rng)
+            else:
+                pub.pub_window(d, x0, x1, H, rng)
+    # wspolny szyld na cala szerokosc (napis dopisuje gra)
+    sb = (0.3 * PPM, gy + 0.15 * PPM, W - 0.3 * PPM, gy + 1.0 * PPM)
+    if ground == "wide":
+        d.rectangle(sb, fill=SIGN_BG)
+        d.rectangle(sb, outline=(70, 72, 78), width=2)
+    else:
+        d.rectangle(sb, fill=(22, 40, 30))
+        d.rectangle(sb, outline=pub.GOLD, width=2)
+    return T.weather(img, rng, dirt=0.06, streaks=False, grain=0.02), h
+
+
+T.tenement_facade = facade
+SIGN_Z = (zpx(3.2), zpx(4.05))
+GLASS_Z = (zpx(0.45), zpx(2.95))
+
+
+def styles(rng, n):
+    ok = [i for i in range(len(B.STYLES)) if i not in (1, 2, 5, 6)]  # ochra/zolty swieca jak okna w nocy
+    idx = rng.permutation(ok)[:n]
+    return [B.STYLES[i] for i in idx]
+
+
+ROOFS = ["gable", "gable", "mansard", "hip", "flat"]
+
+
+def row(sc, rng, orient, widths, floors, ground=None, last_corner=False):
+    """Szereg kamienic wzdluz frontu. orient 'h': front poludnie, 'v': front wschod."""
+    sts = styles(rng, len(widths))
+    pos = 0.0
+    for i, w in enumerate(widths):
+        g = ground[i] if ground else ("gate" if rng.random() < 0.45 else "plain")
+        roof = ROOFS[rng.integers(0, len(ROOFS))]
+        last = i == len(widths) - 1
+        if orient == "h":
+            x0, x1, y0, y1 = pos, pos + w, 0.0, LD
+            fw = ("w",) if (last and last_corner) else ("w", "e")
+            front = ("s", "e") if (last and last_corner) else ("s",)
+        else:
+            x0, x1, y0, y1 = 0.0, LD, pos, pos + w
+            fw = ("n",) if (last and last_corner) else ("n", "s")
+            front = ("e", "s") if (last and last_corner) else ("e",)
+        B.kamienica(sc, rng, x0, y0, x1, y1, floors[i], front, roof, sts[i], g,
+                    ("", SIGN_BG, (255, 255, 255)), firewalls=fw, awning=False)
+        pos += w
+
+
+def fit(sc, n0, sx, sy, tx, ty):
+    for k in range(n0, len(sc.V)):
+        sc.V[k] = [[p[0] * sx + tx, p[1] * sy + ty, p[2]] for p in sc.V[k]]
+
+
+# ------------------------------------------------------------ dzialki
+def house(orient, seed):
+    def f(sc):
+        rng = np.random.default_rng(seed)
+        widths = [[7.4, 7.6, 7.4], [11.2, 11.2], [6.4, 9.6, 6.4], [5.6, 5.6, 5.6, 5.6]][seed % 4]
+        fl = [int(rng.integers(1, 3)) for _ in widths]
+        if seed % 3 == 0:
+            fl[len(fl) // 2] = 2
+        row(sc, rng, orient, widths, fl, last_corner=rng.random() < 0.5)
+        return {}
+    return f
+
+
+def shop(orient, seed):
+    def f(sc):
+        rng = np.random.default_rng(seed)
+        st = B.STYLES[[0, 7, 9, 4, 3][seed % 5]]
+        if orient == "h":
+            B.kamienica(sc, rng, 0, 0, LW, LD, 2, ("s",), "gable", st, "wide", ("", SIGN_BG, (255, 255, 255)),
+                        firewalls=("w", "e"), awning=False)
+            face = "s"
+        else:
+            B.kamienica(sc, rng, 0, 0, LD, LW, 2, ("e",), "gable", st, "wide", ("", SIGN_BG, (255, 255, 255)),
+                        firewalls=("n", "s"), awning=False)
+            face = "e"
+        return {"sign": [face, 0.3 * GPM, (LW - 0.3) * GPM, *SIGN_Z],
+                "glass": [face, 0.5 * GPM, (LW - 0.5) * GPM, *GLASS_Z]}
+    return f
+
+
+def pub_lot(orient, seed):
+    def f(sc):
+        rng = np.random.default_rng(seed)
+        st = B.STYLES[[8, 10, 0][seed % 3]]
+        if orient == "h":
+            B.kamienica(sc, rng, 0, 0, 10.4, LD, 2, ("s",), "gable", st, "plain", None, firewalls=("w", "e"),
+                        awning=False)
+            n0 = len(sc.V)
+            pub.build(sc, rng, 0.0, 0.0, with_ground=False)
+            fit(sc, n0, 1.0, LD / 10.0, 10.4, 0.0)
+            u0, u1 = 10.4 + 0.2, 10.4 + 9.6
+        else:
+            B.kamienica(sc, rng, 0, 0, LD, 12.4, 2, ("e",), "gable", st, "plain", None, firewalls=("n", "s"),
+                        awning=False)
+            n0 = len(sc.V)
+            pub.build(sc, rng, 0.0, 0.0, with_ground=False)
+            fit(sc, n0, LD / 12.0, 1.0, 0.0, 12.4)
+            u0, u1 = 0.2 * LD / 12.0, 9.6 * LD / 12.0
+        return {"sign": ["s", u0 * GPM, u1 * GPM, zpx(3.35), zpx(4.05)]}
+    return f
+
+
+# ------------------------------------------------------------ dworzec (17 x 7 kafli = 54.4 x 22.4 m)
+def station_wall(L, h, rng, gate_u=None, clock=False):
+    W, H = int(L * PPM), int(h * PPM)
+    img = T.brick_wall(W, H, rng, base=(132, 60, 44))
+    d = ImageDraw.Draw(img)
+    stone = (200, 190, 168)
+    d.rectangle([0, 0, W, 0.5 * PPM], fill=stone)
+    d.rectangle([0, H - 0.6 * PPM, W, H], fill=shade(stone, 0.8))
+    d.rectangle([0, H * 0.42, W, H * 0.42 + 0.18 * PPM], fill=stone)
+    n = max(1, int(L / 3.4))
+    for i in range(n):
+        cx = (i + 0.5) * W / n
+        if gate_u is not None and abs(cx - gate_u * PPM) < 4.5 * PPM:
+            continue
+        T.window(d, cx, 1.1 * PPM, 1.7, 3.6, rng, frame=(70, 60, 50), wall=(132, 60, 44), deco="frame", arch=True,
+                 lit_p=0.9)
+    if gate_u is not None:
+        gx = gate_u * PPM
+        d.rectangle([gx - 3.6 * PPM, H - 5.0 * PPM, gx + 3.6 * PPM, H], fill=stone)
+        d.pieslice([gx - 3.0 * PPM, H - 6.2 * PPM, gx + 3.0 * PPM, H - 0.2 * PPM], 180, 360, fill=(255, 220, 150))
+        d.rectangle([gx - 3.0 * PPM, H - 3.2 * PPM, gx + 3.0 * PPM, H], fill=(255, 226, 160))
+        for k in (-1.5, 0, 1.5):
+            d.rectangle([gx + k * PPM - 3, H - 4.6 * PPM, gx + k * PPM + 3, H], fill=(60, 50, 40))
+        d.line([(gx - 3 * PPM, H - 2.4 * PPM), (gx + 3 * PPM, H - 2.4 * PPM)], fill=(60, 50, 40), width=5)
+        T.sign(d, (gx - 4.2 * PPM, 0.75 * PPM, gx + 4.2 * PPM, 1.75 * PPM), "DWORZEC", (20, 30, 50), (255, 205, 80),
+               rng)
+    return T.weather(img, rng, dirt=0.15, streaks=True)
+
+
+def glass_roof_tex(rng):
+    img = Image.new("RGB", (240, 240), (60, 74, 92))
+    d = ImageDraw.Draw(img)
+    for y in range(0, 240, 20):
+        for x in range(0, 240, 40):
+            c = jitter((84, 100, 120), rng, 14) if rng.random() < 0.8 else (190, 150, 95)
+            d.rectangle([x + 3, y + 3, x + 37, y + 17], fill=c)
+    return img
+
+
+def station(sc):
+    rng = np.random.default_rng(29)
+    X1, Y1, hw = 54.4, 22.4, 7.0
+    wtex = sc.texture(station_wall(X1, hw, rng))
+    etex = sc.texture(station_wall(Y1, hw, rng, gate_u=Y1 / 2))
+    G.wall(sc, (X1, Y1), (0, Y1), 0, hw, wtex)
+    G.wall(sc, (X1, 0), (X1, Y1), 0, hw, etex)
+    G.wall(sc, (0, 0), (X1, 0), 0, hw, wtex)
+    G.wall(sc, (0, Y1), (0, 0), 0, hw, etex)
+    stone = B.solid(sc, (190, 180, 160))
+    G.ring(sc, [(0, 0), (X1, 0), (X1, Y1), (0, Y1)], G.offset_poly([(0, 0), (X1, 0), (X1, Y1), (0, Y1)], -0.6), hw,
+           stone, 1.0)
+    # przeszklona hala lukowa wzdluz x
+    gl = sc.texture(glass_roof_tex(rng), wrap=True)
+    rib = B.solid(sc, (44, 48, 54))
+    K, R, rise = 14, Y1 / 2 - 0.6, 6.5
+    ym = Y1 / 2
+    pt = lambda x, k: (x, ym - R * np.cos(np.pi * k / K), hw + rise * np.sin(np.pi * k / K))
+    for k in range(K):
+        a, b = pt(0.6, k), pt(0.6, k + 1)
+        c, e = pt(X1 - 0.6, k + 1), pt(X1 - 0.6, k)
+        sc.quad(a, np.subtract(e, a), np.subtract(b, a), gl, (X1 - 1.2) / 6.0, 1.0, flags=0)
+    for x in np.arange(0.6, X1, 3.2):
+        for k in range(K):
+            a = np.array(pt(x, k)); b = np.array(pt(x, k + 1))
+            nrm = np.array([0, a[1] - ym, (a[2] - hw) * R / rise]); nrm /= np.linalg.norm(nrm) + 1e-9
+            sc.quad(a + nrm * 0.12 - (0.12, 0, 0), (0.24, 0, 0), b - a, rib, flags=F_DOUBLE)
+    # szczyty z luneta (wschod widoczny)
+    lun = B.solid(sc, (168, 128, 78))
+    for xx, s in ((X1 + 0.01, 1), (-0.01, -1)):
+        pts = [(xx, ym - R * np.cos(np.pi * k / K), hw + rise * np.sin(np.pi * k / K)) for k in range(K + 1)]
+        G.poly(sc, pts, lun, (0, 1, 0), (0, 0, 1), 4.0, hint=(s, 0, 0), flags=F_EMISSIVE if s > 0 else 0)
+        for t in np.linspace(-0.75, 0.75, 5):
+            yy = ym + R * t
+            zt = hw + rise * np.sqrt(max(0.0, 1 - t * t))
+            G.box(sc, xx - 0.1, yy - 0.12, hw, xx + 0.1, yy + 0.12, zt, rib)
+        G.box(sc, xx - 0.1, ym - R * 0.9, hw + rise * 0.42, xx + 0.1, ym + R * 0.9, hw + rise * 0.42 + 0.2, rib)
+    # wieza zegarowa SE
+    tw = 4.4
+    tx0, ty0 = X1 - tw - 0.4, Y1 - tw - 0.4
+    ttex = sc.texture(T.weather(T.brick_wall(int(tw * PPM), int(15 * PPM), rng, base=(128, 58, 42)), rng, dirt=0.12))
+    G.box(sc, tx0, ty0, 0, tx0 + tw, ty0 + tw, 15.0, {"n": ttex, "e": ttex, "s": ttex, "w": ttex, "t": stone})
+    ck = Image.new("RGB", (160, 160), (104, 48, 36))
+    cd = ImageDraw.Draw(ck)
+    cd.ellipse([14, 14, 146, 146], fill=(250, 240, 210), outline=(40, 40, 40), width=6)
+    for k in range(12):
+        a = k * np.pi / 6
+        cd.line([(80 + 54 * np.cos(a), 80 + 54 * np.sin(a)), (80 + 62 * np.cos(a), 80 + 62 * np.sin(a))],
+                fill=(30, 30, 30), width=4)
+    cd.line([(80, 80), (80, 34)], fill=(20, 20, 20), width=6)
+    cd.line([(80, 80), (112, 92)], fill=(20, 20, 20), width=5)
+    ckt = sc.texture(ck)
+    G.panel(sc, (tx0 + tw - 0.6, ty0 + tw), (tx0 + 0.6, ty0 + tw), 11.0, 14.6, ckt, out=0.05)
+    G.panel(sc, (tx0 + tw, ty0 + 0.6), (tx0 + tw, ty0 + tw - 0.6), 11.0, 14.6, ckt, out=0.05)
+    cop = sc.texture(T.roof_copper(rng), wrap=True)
+    G.box(sc, tx0 - 0.3, ty0 - 0.3, 15.0, tx0 + tw + 0.3, ty0 + tw + 0.3, 15.5, stone)
+    G.pyramid(sc, tx0 + tw / 2, ty0 + tw / 2, 15.5, tw * 0.75, 5.0, cop, tile=2.0)
+    return {"origin_m": (0, 0)}
+
+
+# ------------------------------------------------------------ stadion (17 x 7 kafli, skala 6 m / kafel)
+GOAL_MPT = 6.0
+
+
+def stadium(sc):
+    rng = np.random.default_rng(1923)
+    FX, FY = 17 * GOAL_MPT, 7 * GOAL_MPT
+    g, Dn, Ds, Dw = 2.0, 7.0, 7.0, 4.5
+    px, py = Dw + g, Dn + g
+    PL, PW = FX - 2 * g - 2 * Dw, FY - 2 * g - Dn - Ds
+    pt = sc.texture(X.pitch_tex(105, 68, g * 105 / PL, rng))
+    G.poly(sc, [(px - g, py - g, 0.02), (px + PL + g, py - g, 0.02), (px + PL + g, py + PW + g, 0.02),
+                (px - g, py + PW + g, 0.02)], pt, (1, 0, 0), (0, -1, 0), 1.0, origin=(px - g, py + PW + g, 0.02),
+           uscale=PL + 2 * g, vscale=PW + 2 * g, hint=(0, 0, 1))
+    pal = None
+    north = sc.texture(X.seats_tex(PL + 4, np.hypot(Dn, 6), rng, fans=0.9, letters="KOGUT"))
+    south = sc.texture(X.seats_tex(PL + 4, np.hypot(Ds, 7), rng, fans=0.6))
+    west = sc.texture(X.seats_tex(PW + 4, np.hypot(Dw, 4), rng, fans=0.6, letters="KSK"))
+    east = sc.texture(X.seats_tex(PW + 4, np.hypot(Dw, 4), rng, fans=0.3, away=(0.55, 0.9)))
+    ban = Image.new("RGB", (int((PL + 4) * 20), 40), X.CONCRETE)
+    bd = ImageDraw.Draw(ban)
+    texts = ["DUMA MIASTA", "ULTRAS KSK", "KOGUT TO MY", "ZAWSZE WIERNI", "1923"]
+    x = 30
+    while x < ban.size[0] - 260:
+        b = X.banner_tex(texts[rng.integers(0, len(texts))], rng).resize((240, 36))
+        ban.paste(b, (int(x), 2)); x += 260 + rng.integers(0, 60)
+    nf = sc.texture(T.weather(ban, rng, dirt=0.2, streaks=False))
+    X.stand(sc, rng, (px - 2, py - g), (1, 0), (0, -1), PL + 4, Dn, 6, north,
+            sc.texture(X.stand_back_tex(PL + 4, 9.2, rng)), front_tex=nf)
+    X.stand(sc, rng, (px + PL + 2, py + PW + g), (-1, 0), (0, 1), PL + 4, Ds, 7, south,
+            sc.texture(X.stand_back_tex(PL + 4, 10.2, rng, "main")), roof=True)
+    X.stand(sc, rng, (px - g, py + PW + 2), (0, -1), (-1, 0), PW + 4, Dw, 4, west,
+            sc.texture(X.stand_back_tex(PW + 4, 7.2, rng)))
+    X.stand(sc, rng, (px + PL + g, py - 2), (0, 1), (1, 0), PW + 4, Dw, 4, east,
+            sc.texture(X.stand_back_tex(PW + 4, 7.2, rng, "away")))
+    ft = sc.texture(X.fence_tex(), wrap=True)
+    sc.quad((px - 2, py - g + 0.3, 2.0), (PL + 4, 0, 0), (0, 0, 3.0), ft, (PL + 4) / 2.0, 1.0, flags=F_DOUBLE)
+    at = sc.texture(X.ads_tex(rng, 2 * (PL + PW)))
+    m = 1.2
+    G.wall(sc, (px + PL + m, py - m), (px - m, py - m), 0, 0.9, at)
+    G.wall(sc, (px - m, py - m), (px - m, py + PW + m), 0, 0.9, at)
+    wt = B.solid(sc, (240, 240, 240))
+    nt = sc.texture(X.net_tex(), wrap=True)
+    for gx, s in ((px, -1), (px + PL, 1)):
+        y_a, y_b = py + PW / 2 - 3.66, py + PW / 2 + 3.66
+        for yy in (y_a, y_b):
+            G.box(sc, gx - 0.06, yy - 0.06, 0, gx + 0.06, yy + 0.06, 2.44, wt)
+        G.box(sc, gx - 0.06, y_a - 0.06, 2.38, gx + 0.06, y_b + 0.06, 2.5, wt)
+        sc.quad((gx + s * 1.8, y_a, 0), (0, 7.32, 0), (0, 0, 2.2), nt, 3, 1, flags=F_DOUBLE)
+        sc.quad((gx, y_a, 2.44), (s * 1.8, 0, 0), (0, 7.32, -0.24), nt, 1, 3, flags=F_DOUBLE)
+    st = sc.texture(X.scoreboard_tex())
+    zt = 2.0 + 6 + 1.2
+    sx = px + PL / 2
+    G.box(sc, sx - 6.2, py - g - Dn + 0.1, zt, sx + 6.2, py - g - Dn + 1.1, zt + 4.6, B.solid(sc, (30, 30, 32)))
+    G.panel(sc, (sx + 6.0, py - g - Dn + 1.1), (sx - 6.0, py - g - Dn + 1.1), zt + 0.3, zt + 4.3, st,
+            flags=F_EMISSIVE, out=0.02)
+    steel = B.solid(sc, (110, 112, 115))
+    for xx in (sx - 4, sx + 4):
+        G.box(sc, xx - 0.2, py - g - Dn + 0.3, zt - 1, xx + 0.2, py - g - Dn + 0.7, zt, steel)
+    return {}
+
+
+# ------------------------------------------------------------ render
+JOBS = {}
+for o in ("h", "v"):
+    for s in range(4):
+        JOBS[f"house_{o}{s}"] = (house(o, 100 + s * 7 + (o == "v") * 50), "lot", o)
+    JOBS[f"shop_{o}"] = (shop(o, 3 if o == "h" else 4), "lot", o)
+    JOBS[f"pub_{o}"] = (pub_lot(o, 5 if o == "h" else 6), "lot", o)
+JOBS["station"] = (station, "station", None)
+JOBS["stadium"] = (stadium, "stadium", None)
+
+
+def run(name):
+    fn, kind, o = JOBS[name]
+    sc = Scene()
+    meta = fn(sc) or {}
+    gpm = GPM if kind != "stadium" else 32.0 / GOAL_MPT
+    K = gpm * SS
+    info = {}
+    if kind == "stadium":
+        img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=0.8,
+                     sun=(-0.3, 0.4, 1.0), sun_col=(0.78, 0.80, 0.82), sky_col=(0.26, 0.29, 0.38), info=info)
+    else:
+        img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=ZS, info=info, **NIGHT)
+    img = grade(img, sat=0.9, contrast=1.05, warm=(1.0, 1.0, 1.0))
+    a = np.asarray(img.getchannel("A"))
+    ys, xs = np.nonzero(a > 6)
+    x0, y0 = max(xs.min() - 2, 0), max(ys.min() - 2, 0)
+    img = img.crop((x0, y0, xs.max() + 3, ys.max() + 3))
+    ox, oy = info["origin"][0] - x0, info["origin"][1] - y0
+    img.save(f"{OUT}/{name}.webp", "WEBP", quality=84, method=6)
+    img.save(f"{OUT}/{name}.png")
+    meta.update(dict(name=name, kind=kind, orient=o, w=img.size[0] / SS, h=img.size[1] / SS,
+                     ox=round(ox / SS, 2), oy=round(oy / SS, 2)))
+    if kind == "stadium":
+        meta["mscale"] = gpm
+    print(name, img.size, os.path.getsize(f"{OUT}/{name}.webp") // 1024, "KB", flush=True)
+    return meta
+
+
+if __name__ == "__main__":
+    names = ARGS or list(JOBS)
+    mf = f"{OUT}/manifest.json"
+    man = json.load(open(mf)) if os.path.exists(mf) else {}
+    for n in names:
+        man[n] = run(n)
+        json.dump(man, open(mf, "w"), indent=1)
