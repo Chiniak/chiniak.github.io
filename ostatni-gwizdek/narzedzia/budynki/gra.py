@@ -1563,6 +1563,44 @@ for _o in ("h", "v"):
         JOBS[f"kam_{_o}{_s}"] = (bez_dodatkow(kam(_o, 200 + _s + 20 * (_o == "v"))), "lot", _o)
 
 
+# ------------------------------------------------------------ kamienice poza starowka: pod prawdziwym katem (KAMIENICE.katy), front do widza, glebokosc 11,2 m
+KGL = 11.2
+
+
+def kdom(seed, widths, floors, roofs, ground=None, witryna=False):      # zwarty szereg: slepe sciany po bokach, dachy kalenica wzdluz ulicy
+    def f(sc):
+        rng = np.random.default_rng(seed); x = 0.0; sts = styles(rng, len(widths))
+        for i, w in enumerate(widths):
+            g = "wide" if witryna else ground[i] if ground else ("gate" if rng.random() < .5 else "plain")
+            st = B.STYLES[[0, 7, 9, 4, 3][seed % 5]] if witryna else sts[i]
+            B.kamienica(sc, rng, x, 0, x + w, KGL, floors[i], ("s",), roofs[i], st, g, ("", SIGN_BG, (255, 255, 255)), firewalls=("w", "e"), awning=False); x += w
+        return {"sign": ["s", .3 * GPM, (x - .3) * GPM, *SIGN_Z], "glass": ["s", .5 * GPM, (x - .5) * GPM, *GLASS_Z]} if witryna else {}
+    return f
+
+
+def kwolny(seed):           # dom wolnostojacy: okna ze wszystkich stron
+    def f(sc):
+        rng = np.random.default_rng(seed); B.kamienica(sc, rng, 0, 0, 9.6, KGL, 1 + seed % 2, ("s",), ("hip", "gable")[seed // 2 % 2], styles(rng, 1)[0], "gate" if seed % 3 == 0 else "plain", ("", SIGN_BG, (255, 255, 255)), firewalls=(), awning=False); return {}
+    return f
+
+
+def kpub(seed):
+    def f(sc):
+        rng = np.random.default_rng(seed); B.kamienica(sc, rng, 0, 0, 6.0, KGL, 2, ("s",), "gable", B.STYLES[[8, 10, 0][seed % 3]], "plain", None, firewalls=("w", "e"), awning=False)
+        n0 = len(sc.V); pub.build(sc, rng, 0.0, 0.0, with_ground=False); fit(sc, n0, 1.0, KGL / 10.0, 6.0, 0.0)
+        return {"sign": ["s", 6.2 * GPM, 15.6 * GPM, zpx(3.35), zpx(4.05)]}
+    return f
+
+
+_m = _re.search(r'const KAMIENICE=\{"katy":(\[.*?\])', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../index.html"), encoding="utf8").read())
+for _k, _kat in enumerate(json.loads(_m[1]) if _m else []):
+    _r = lambda n: ("gable", "gable", "mansard", "gable", "flat", "gable", "hip")[(_k * 3 + n) % 7]; _f = lambda n: 2 + (_k + n) % 2
+    for _n, _b, _L in ((f"kd{_k}a", kdom(300 + _k, [9.6], [3], [_r(0)], ["gate"]), 9.6), (f"kd{_k}b", kdom(330 + _k, [9.6], [2], ["gable"], ["plain"]), 9.6), (f"kd{_k}c", kdom(360 + _k, [9.6], [_f(0)], [_r(2)], ["plain"]), 9.6),
+                       (f"ke{_k}a", kdom(390 + _k, [12.8], [3], [_r(1)], ["gate"]), 12.8), (f"ke{_k}b", kdom(420 + _k, [12.8], [2], [_r(4)], ["gate"]), 12.8), (f"kf{_k}", kdom(450 + _k, [8.0, 8.0], [_f(1), _f(0)], ["gable", _r(5)], ["gate", "plain"]), 16.0),
+                       (f"kw{_k}", kwolny(480 + _k), 9.6), (f"ks{_k}", kdom(510 + _k, [12.8], [2], ["gable"], witryna=True), 12.8), (f"kp{_k}", kpub(540 + _k), 16.0)):
+        JOBS[_n] = (bez_dodatkow(pod_katem(polowa(_b, KGL / 2), _L, _kat)), "lot", None)
+
+
 def run(name):
     fn, kind, o = JOBS[name]
     sc = Scene()
@@ -1594,7 +1632,7 @@ def run(name):
 
 if __name__ == "__main__":
     names = ARGS or list(JOBS)
-    mf = f"{OUT}/manifest.json"
+    mf = os.environ.get("MANIFEST", f"{OUT}/manifest.json")
     man = json.load(open(mf)) if os.path.exists(mf) else {}
     for n in names:
         man[n] = run(n)
