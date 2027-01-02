@@ -59,11 +59,11 @@ const M=[
 ['Zamek i amfiteatr',30,472,20,'gotowe','Zamek nad samą Łyną, mur z basteją, amfiteatr z dachem nad sceną.'],
 ['Dworzec PKP i PKS',386,38,30,'gotowe','Dwa dworce w jednym budynku, perony z pociągami, stanowiska autobusów, zajazd taksówek pod wieżowcem.'],
 ['Plac Dunikowskiego i planetarium',300,424,60,'gotowe','Pomnik z dwoma pylonami i parking, dalej planetarium ze schodami na wprost flag.'],
-['Osiedla bloków',571,559,0,'sprawdz','Bloki pod prawdziwym kątem, w prostych liniach, wieżowce po 2, 3 i 4 klatki, numery domów. Przy Dworcowej 58 czarny żwirowy parking, dwa sklepiki i ścieżka do skrzyżowania.'],
-['Podwórka kamienic i garaże',230,250,0,'plan','Bramy, oficyny, komórki, trzepaki i rzędy blaszaków za kamienicami.']
+['Osiedla bloków',571,559,0,'gotowe','Bloki pod prawdziwym kątem, w prostych liniach, wieżowce po 2, 3 i 4 klatki, numery domów. Przy Dworcowej 58 czarny żwirowy parking, dwa sklepiki i ścieżka do skrzyżowania.'],
+['Podwórka kamienic i garaże',186,232,0,'sprawdz','Komórki, garaże i dojazdy z prawdziwego planu miasta. Na podwórkach trzepaki, śmietniki, pranie, ławki i ogródki za płotem. Trzy rzędy garaży przy stadionie.']
 ],ST={gotowe:'Gotowe',sprawdz:'Czeka na Twoje zatwierdzenie',plan:'Następne'};
 const $=i=>document.getElementById(i),m=$('m'),s=$('s'),SW=8202,SH=4101,K=1024,KR=32*.18,OX=608*KR,P=(x,y)=>[(x-y)*KR+OX,(x+y)*KR/2],O=(X,Y)=>{const a=(X-OX)/KR,b=Y/KR*2;return[(a+b)/2,(b-a)/2]};
-let q=.1,X=0,Y=0,kafle=new Set,img=new Map,adr=[],zak=null,wyb=7,tu=null;
+let q=.1,X=0,Y=0,kafle=new Set,img=new Map,adr=[],zak=null,wyb=8,tu=null;
 $('c').style.cssText=`width:${SW}px;height:${SH}px`;s.style.width=SW+'px';
 const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),sc=document.createElementNS('http://www.w3.org/2000/svg','path');svg.setAttribute('width',SW);svg.setAttribute('height',SH);sc.setAttribute('vector-effect','non-scaling-stroke');svg.append(sc);s.append(svg);
 const mnq=()=>Math.min(m.clientWidth/SW,m.clientHeight/SH)*.96;
@@ -97,6 +97,6 @@ $('szuk').oninput=()=>{const sl=pl($('szuk').value).split(/\s+/).filter(Boolean)
  if(!t.length){const p=document.createElement('p');p.className='m';p.textContent='Nie ma takiego adresu na mapie gry.';w.append(p)}
  for(const r of t){const b=document.createElement('button');b.textContent=r[0];b.onclick=()=>{punkt(r[1],r[2],`${r[0]}, kratka ${r[1]}, ${r[2]}`);lec(r[1],r[2],1.5)};w.append(b)}};
 $('szuk').onkeydown=e=>{if(e.key==='Enter')$('wyn').querySelector('button')?.click()};
-new ResizeObserver(()=>rys()).observe(m);q=mnq();X=Y=0;wybierz(7,0);rys();
+new ResizeObserver(()=>rys()).observe(m);q=mnq();X=Y=0;wybierz(8,0);rys();
 fetch('zakresy.json').then(r=>r.json()).then(d=>{zak=d[0];kafle=new Set(zak.kafle);zakres();rys()});fetch('adresy.json').then(r=>r.json()).then(d=>{adr=d});
 }</script></body></html>
