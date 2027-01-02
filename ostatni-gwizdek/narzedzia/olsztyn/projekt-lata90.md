@@ -99,3 +99,9 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 - Przed blokiem: opaska z płyt, dojście z każdej klatki, ławka, trzepak, suszarka z praniem, gazon. Przy podjazdach zatoki z trylinki i śmietniki za murkiem. Place zabaw: piaskownica, huśtawka, drabinki albo rakieta.
 - Zmyślone (brak danych z epoki): dokładne miejsca zatok, trzepaków, śmietników i części placów zabaw. Mapa jest dzisiejsza, więc mogą się trafić bloki i podjazdy młodsze niż lata 90.
 - Źródło o Kormoranie: https://pl.wikipedia.org/wiki/Osiedle_Kormoran
+
+## Numery domów
+
+- `adresy.py` (uruchamiać na końcu, po `generuj.py`, `starowka.py`, `osiedla.py`) przypisuje działkom prawdziwe adresy z państwowego rejestru (Overture Maps, theme=addresses; pobiera je `pobierz.py`).
+- Na blokach numer jest malowany na szczycie, na innych domach wisi niebieska tabliczka. Kilka działek jednego długiego budynku może mieć ten sam numer.
+- Rejestr jest dzisiejszy: numery z lat 90. mogły się miejscami różnić. Budynki bez adresu w rejestrze nie mają numeru.

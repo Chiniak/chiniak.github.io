@@ -361,6 +361,7 @@ def blok(orient, seed, floors=5, mural=False):
             return b0(s, x0, y0, z0, x1, y1, z1, *a, **k)
         T.weather, G.box = weather, box
         try:
+            X.NR_SZCZYT = False      # numer ze szczytu maluje gra, prawdziwy dla kazdego budynku
             X.blok(sc, np.random.default_rng(seed), 0, 0, L=LW, Dp=BLOK_D, floors=floors, entrances=2, mural=mural)
         finally:
             T.weather, G.box = w0, b0
