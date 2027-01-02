@@ -686,6 +686,17 @@ def ob_amfi(sc):            # amfiteatr wpuszczony w sucha fose: scena pod murem
     G.box(sc, 2.6, 9.5, -gl, 11.2, 24.5, -gl + 1.0, be, tile=4)
     for k in range(20): G.box(sc, 2.6, 9.5 + k * .75, -gl + 1.0, 11.2, 9.5 + k * .75 + .7, -gl + 1.06 + .01 * (k % 2), B.solid(sc, ((104, 76, 50), (112, 82, 54), (98, 70, 46))[k % 3]))
     for y in (11, 22.2): G.box(sc, 3.4, y, -gl + 1, 4.9, y + 1.6, -gl + 3.6, B.solid(sc, (26, 26, 30))); G.box(sc, 4.9, y + .2, -gl + 1.3, 4.95, y + 1.4, -gl + 3.4, B.solid(sc, (62, 62, 68)))
+    # dach sceny: lekki, oparty o mur i cztery stalowe slupy, uniesiony ku widowni
+    st = B.solid(sc, (86, 92, 94)); Ya, Yb, Xa, Xb, za, zb = 8.6, 25.4, 1.2, 12.0, .9, 2.6; dz = lambda x: za + (zb - za) * (x - Xa) / (Xb - Xa)
+    bl = Image.new("RGB", (256, 256), (92, 98, 98)); d = ImageDraw.Draw(bl)
+    for x in range(0, 256, 16): d.rectangle([x, 0, x + 6, 256], fill=(112, 118, 117)); d.line([x + 8, 0, x + 8, 256], fill=(66, 71, 73), width=2)
+    bl = sc.texture(T.weather(bl, rng, dirt=.25), wrap=True, key="blacha-sceny"); ds = B.solid(sc, (104, 74, 50))
+    G.poly(sc, [(Xa, Ya, za + .3), (Xb, Ya, zb + .3), (Xb, Yb, zb + .3), (Xa, Yb, za + .3)], bl, (0, 1, 0), (1, 0, 0), 4, origin=(0, 0, 0), hint=(0, 0, 1))
+    G.poly(sc, [(Xa, Ya, za), (Xb, Ya, zb), (Xb, Yb, zb), (Xa, Yb, za)], ds, (0, 1, 0), (1, 0, 0), 4, hint=(0, 0, -1))
+    G.poly(sc, [(Xa, Yb, za - .1), (Xb, Yb, zb - .1), (Xb, Yb, zb + .34), (Xa, Yb, za + .34)], ds, (1, 0, 0), (0, 0, 1), 4, hint=(0, 1, 0)); G.box(sc, Xb - .05, Ya, zb - .25, Xb + .12, Yb, zb + .36, ds)
+    for y in (9.2, 24.8):
+        for x in (3.0, 10.8): G.box(sc, x - .13, y - .13, -gl, x + .13, y + .13, dz(x), st)
+    for y in np.arange(10.4, 24.5, 2.2): G.box(sc, Xb - .5, y - .18, zb - .75, Xb - .15, y + .18, zb - .3, B.solid(sc, (34, 34, 38)))      # reflektory pod okapem
     for k in range(3): G.box(sc, 6 + k * .9, 24.5, -gl, 6.9 + k * .9, 25.6, -gl + .33 * (k + 1), be)
     # rzedy lawek na betonowych stopniach, trzy przejscia ze schodkami
     for k in range(n - 1):
