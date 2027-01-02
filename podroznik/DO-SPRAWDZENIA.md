@@ -230,3 +230,4 @@ Adres (po scaleniu pull requesta): https://chiniak.github.io/podroznik/
 - ⬜ „Nowa podróż” widoczna od razu na ekranie głównym; „+ Nowa” w Planie i Pakowaniu
 - ⬜ Plan → „Zmień plan lub daty” albo ołówek przy dniu: przeniesienie, zamiana dni, „Odepnij od dni”, usunięcie, „Cofnij”
 - ⬜ Zmiana dat podróży → pytanie, co zrobić z planem
+- ⬜ Pakowanie przy tle ze zdjęcia: lista czytelna, na podkładzie
