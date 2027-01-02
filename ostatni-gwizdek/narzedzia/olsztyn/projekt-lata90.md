@@ -127,3 +127,7 @@ Mapa postępu: `node narzedzia/mapa/zrob.js katalog`, potem wysłać katalog jak
 - [Z] Rodzaj budynku, gdy plan go nie podaje (komórka, blaszak, trafostacja), materiał, kolory bram, nawierzchnia dojazdów (kocie łby w centrum, tłuczeń poza nim). Które garaże są młodsze niż lata 90., nie wiadomo.
 - [Z] Urządzenie podwórek (`podworkaKamienic` w index.html): trzepaki, śmietniki, suszarki, ławki, ogródki z warzywami, dodatkowe komórki. Zdjęć ani opisów olsztyńskich podwórek z lat 90. nie znaleziono.
 - Bryły rysuje `szopa()` w przeglądarce pod dowolnym kątem, więc nie ma dla nich gotowych obrazków.
+
+## Postacie
+
+Ludzie są rysowani z tej samej skali co miasto: 1,78 m to ok. 25 px przy powiększeniu 1 (drzwi ok. 24 px, auto 3 m). `OUTFITS` w `index.html` opisuje wzrost (m), ubranie i głowę, a `renderHuman` składa z tego bryłę 3D z buforem głębi i światłem budynków. Pozy: 8 klatek chodu, stanie, zamach, cios, leżenie, siedzenie, kucanie, ręce w górze, jazda motocyklem.
