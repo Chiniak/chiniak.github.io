@@ -14,8 +14,8 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 | 6 | Dworzec Główny i PKS | zrobione, zatwierdzone |
 | 7 | Plac Dunikowskiego („szubienice”) i planetarium | zrobione, zatwierdzone |
 | 8 | Osiedla bloków: podwórka, place zabaw, parkingi | zrobione, zatwierdzone |
-| 9 | Podwórka kamienic i garaże | zatwierdzone |
-| 10 | Kamienice wprost do ulic, betonowe garaże | zrobione, czeka na zatwierdzenie |
+| 9 | Podwórka kamienic i garaże | zrobione, zatwierdzone |
+| 10 | Kamienice wprost do ulic, betonowe garaże | zrobione, zatwierdzone |
 
 ## 1. Hala Urania
 - [P] Otwarta 1.09.1978, projekt W. Piątkowski i H. Gotz; elewacje z płyt metalowych, skojarzenia z podbojem kosmosu (sztuka-architektury.pl, visit.olsztyn.eu).
