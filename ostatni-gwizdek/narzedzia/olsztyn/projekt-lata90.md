@@ -75,5 +75,12 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 ## 6. Dworzec i PKS
 - [P] Otwarty w 1971 (Z. Kłopocki): hala PKP (ok. 1000 m2) i mniejsza PKS połączone poczekalnią, antresola z barem WARS, aluminiowa stolarka, biurowiec z 1973. Po 1989 kolorowe reklamy i stoiska.
 
+[P] Plan parteru z 1971 r. i obrysy: PKP i PKS to jeden budynek w kształcie litery L (wspólna poczekalnia w narożniku). Skrzydło kolejowe 96,5 m równolegle do torów, autobusowe 59,5 m prostopadle do niego, biurowiec 36,5 m na łączniku na wysokości piętra (dworzec.fro.olsztyn.pl). Na dachu napisy DWORZEC KOLEJOWY i DWORZEC AUTOBUSOWY, dwa wejścia ze skośnymi daszkami, wiaty na peronach 2-4. Po 1989 budki handlowe, reklamy i blacha na szybach parteru.
+[P] Ulice: dzisiejszy przebieg jezdni pl. Konstytucji 3 Maja 1:1 (życzenie autora), bez torów tramwajowych z 2015 r. i bez McDonald's.
+[P] Podjazd pod halą PKP i trawnik ze ścieżkami: zdjęcie z góry z lat 70. (bazakolejowa.pl).
+[P, pamięć autora] Dworcowa dochodziła prosto do dworca (dziś tego odcinka nie ma), a pod wieżowcem przy dworcu autobusowym był zajazd dla taksówek.
+[Z] Przebieg tych dwóch odcinków, wjazd na plac PKS z pl. Konstytucji, Polonezy jako taksówki.
+[Z] Liczba i układ stanowisk PKS (11), treść szyldów, budki i szczęki, postój taksówek, zestawienie pociągów. Napis DWORZEC AUTOBUSOWY był od strony placu; w grze stoi na szczycie skrzydła, bo ściana zachodnia jest niewidoczna.
+
 ## 7. Plac Dunikowskiego i planetarium
 - [P] Pomnik z 1954, X. Dunikowski, dwa pylony po 13 m. Planetarium z 1973, al. Piłsudskiego 38, kopuła 15 m.

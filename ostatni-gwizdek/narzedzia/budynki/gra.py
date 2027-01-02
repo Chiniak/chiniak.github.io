@@ -1045,29 +1045,247 @@ def ob_kasa(sc):            # kasy biletowe przy wejsciu glownym
     return {"tiles": [3, 2]}
 
 
-def dworzec(sc):            # Olsztyn Glowny: przeszklony pawilon z 1971 r. i biurowiec PKP
-    rng = np.random.default_rng(45); X1, Y1, h = 64.0, 22.4, 8.5
-    def szklo(L, H, n, lit, napis=None):
-        im = Image.new("RGB", (int(L * PPM), int(H * PPM)), (150, 150, 146)); d = ImageDraw.Draw(im); w = im.size[0] / n
-        top = 1.9 * PPM if napis else .8 * PPM
-        for i in range(n):
-            c = (255, 226, 160) if rng.random() < lit else (52, 64, 82); d.rectangle([i * w + 4, top, (i + 1) * w - 4, im.size[1] - 8], fill=c)
-            d.line([i * w, top + (im.size[1] - top) * .5, (i + 1) * w, top + (im.size[1] - top) * .5], fill=(70, 74, 78), width=6)
-        if napis: T.sign(d, (im.size[0] / 2 - 11 * PPM, .25 * PPM, im.size[0] / 2 + 11 * PPM, 1.7 * PPM), napis, (28, 34, 52), (255, 225, 150), rng)
-        return im
-    top = B.solid(sc, (84, 84, 86)); bet = B.solid(sc, (168, 166, 158))
-    G.box(sc, 18, 0, 0, X1, 19, h, {"s": sc.texture(szklo(46, h, 23, .8, "OLSZTYN GŁÓWNY")), "e": sc.texture(szklo(19, h, 9, .6)), "n": bet, "w": bet, "t": top})
-    G.box(sc, 18, 19, 4.1, X1 - 2, Y1, 4.7, bet)                 # zadaszenie przed wejsciem
-    for x in np.arange(20, X1 - 2, 6): G.box(sc, x - .2, Y1 - .7, 0, x + .2, Y1 - .3, 4.1, bet)
-    H = 31.0
-    def biuro(L):
-        im = T.concrete_panels(int(L * PPM), int(H * PPM), rng, color=(172, 170, 162)); d = ImageDraw.Draw(im)
-        for f in range(9):
-            y = im.size[1] - (f * 3.3 + 3.2) * PPM
-            for x in np.arange(.8, L - 1.6, 2.0): d.rectangle([x * PPM, y, (x + 1.6) * PPM, y + 1.6 * PPM], fill=(255, 220, 140) if rng.random() < .22 else (44, 52, 66))
-        return sc.texture(im)
-    G.box(sc, 1, 4, 0, 17, 18, H, {"s": biuro(16), "e": biuro(14), "n": bet, "w": bet, "t": top}); G.box(sc, 5, 8, H, 11, 13, H + 3, bet)
-    return {"tiles": [20, 7]}
+# ---- dworzec: perony, pociagi, autobusy, stoiska
+_TOR = (.7675, -.6411)                                   # kierunek torow na planie (40 st. do siatki)
+def skos(sc, cx, cy):                                    # x = wzdluz torow, y = w strone widza
+    a, b = _TOR; f = lambda p: (cx + p[0] * a - p[1] * b, cy + p[0] * b + p[1] * a, p[2]); g = lambda n: (n[0] * a - n[1] * b, n[0] * b + n[1] * a, n[2])
+    sc.V = [[f(p) for p in q] for q in sc.V]; sc.HINT = [g(n) if n is not None else None for n in sc.HINT]
+
+
+def _swiatlo(sc, c=(255, 232, 176)): return sc.texture(Image.new("RGB", (8, 8), c), key=f"sw{c}")
+
+
+def _scianka(sc, L, H, tlo, rys):                         # prostokatna tekstura, rys(d, X, Y) w metrach od lewego dolnego rogu
+    im = Image.new("RGB", (int(L * PPM), int(H * PPM)), tlo); d = ImageDraw.Draw(im)
+    def q(a, b, c, e, f, **k): d.rectangle([a * PPM, (H - e) * PPM, c * PPM, (H - b) * PPM], fill=f, **k)
+    rys(d, q); return sc.texture(im)
+
+
+def ob_peronw(v):           # 21 m peronu wyspowego z wiata: v 0 lawki, 1 zejscie do tunelu, 2 kiosk, 3 sam peron bez wiaty
+    def f(sc):
+        rng = np.random.default_rng(80 + v); L = 10.45; H = .85
+        pl = T.weather(Image.new("RGB", (256, 256), (116, 113, 106)), rng, dirt=.3); d = ImageDraw.Draw(pl)
+        for k in range(0, 256, 32): d.line([k, 0, k, 256], fill=(88, 86, 81), width=2); d.line([0, k, 256, k], fill=(88, 86, 81), width=2)
+        pl = sc.texture(pl, wrap=True, key="peron"); be = sc.texture(T.weather(Image.new("RGB", (160, 160), (126, 122, 114)), rng, dirt=.4), wrap=True, key="beton-p"); st = B.solid(sc, (74, 84, 88)); bi = B.solid(sc, (196, 192, 178)); dk = B.solid(sc, (116, 82, 52))
+        G.box(sc, -L, -2.9, 0, L, 2.9, H, {"s": be, "e": be, "n": be, "w": be, "t": pl}, tile=4)
+        for y in (-2.5, 2.3): G.box(sc, -L, y, H, L, y + .2, H + .02, bi)
+        if v == 3:
+            for x in (-6, 5): G.box(sc, x - .07, -.07, H, x + .07, .07, 6, st); G.box(sc, x - .5, -.2, 5.9, x + .5, .2, 6.1, _swiatlo(sc))
+            G.box(sc, -2, -.3, H + .4, 0, .3, H + .5, dk); skos(sc, 8, 8); return {"tiles": [5, 5]}
+        for x in (-7, 0, 7): G.box(sc, x - .18, -.18, H, x + .18, .18, 4.5, st)
+        zw = 4.3; zk = 5.0; G.box(sc, -L, -.35, zw - .25, L, .35, zw, st)
+        bl = sc.texture(T.weather(Image.new("RGB", (160, 160), (104, 104, 102)), rng, dirt=.35), wrap=True, key="papa")
+        for s in (-1, 1): G.poly(sc, [(-L, 0, zw), (L, 0, zw), (L, s * 2.75, zk), (-L, s * 2.75, zk)], bl, (1, 0, 0), (0, 1, 0), 4, origin=(0, 0, 0), hint=(0, 0, 1)); G.poly(sc, [(-L, 0, zw - .12), (L, 0, zw - .12), (L, s * 2.75, zk - .2), (-L, s * 2.75, zk - .2)], st, (1, 0, 0), (0, 1, 0), 4, hint=(0, 0, -1))
+        def okap(d, q):
+            q(0, 0, 2 * L, .06, (60, 64, 66))
+            if v == 0: q(6.2, 0, 14.7, .62, (28, 44, 84)); T.sign(d, (6.2 * PPM, 0, 14.7 * PPM, .62 * PPM), "OLSZTYN GŁÓWNY", (28, 44, 84), (238, 238, 228), rng)
+        G.box(sc, -L, 2.75, zk - .5, L, 2.83, zk + .12, {"s": _scianka(sc, 2 * L, .62, (150, 148, 140), okap), "e": bi, "n": bi, "w": bi, "t": bi})
+        for x in np.arange(-8.5, 9, 3.4): G.box(sc, x - .8, 1.7, zk - .5, x + .8, 1.9, zk - .42, _swiatlo(sc))
+        for x in ((-4, 3.4) if v == 0 else (-8.6,)): G.box(sc, x - 1, 1.2, H + .42, x + 1, 1.7, H + .5, dk); G.box(sc, x - .8, 1.35, H, x - .7, 1.55, H + .42, st); G.box(sc, x + .7, 1.35, H, x + .8, 1.55, H + .42, st)
+        if v == 1:                                              # schody do tunelu w balustradzie
+            ci = B.solid(sc, (22, 22, 26)); G.box(sc, -5, .6, H, 4, 2.1, H + .03, ci)
+            for k in range(7): G.box(sc, 4 - .36 * (k + 1), .7, H + .03, 4 - .36 * k, 2.0, H + .05, B.solid(sc, (118 - 13 * k,) * 3))
+            for y in (.55, 2.1): G.box(sc, -5, y, H, 4, y + .1, H + 1.0, be)
+            G.box(sc, -5.1, .55, H, -5, 2.2, H + 1.0, be)
+        if v == 2: G.box(sc, -3, .3, H, 2, 2.1, H + 2.6, {"s": _scianka(sc, 5, 2.6, (64, 88, 112), lambda d, q: (q(.4, .9, 4.6, 2.0, (255, 222, 150)), [q(x, .9, x + .06, 2.0, (50, 56, 60)) for x in (1.8, 3.2)], [q(.5 + .3 * k, .95, .7 + .3 * k, 1.3 + .1 * (k % 3), ((170, 50, 40), (50, 90, 150), (210, 170, 60))[k % 3]) for k in range(13)], T.sign(d, (.4 * PPM, .08 * PPM, 4.6 * PPM, .5 * PPM), "PRASA NAPOJE", (190, 40, 34), (250, 244, 226), rng))), "e": st, "n": st, "w": st, "t": bl})
+        skos(sc, 8, 8); return {"tiles": [5, 5]}
+    return f
+
+
+def ob_wagon(rodz):         # en57a/b/c = jednostka podmiejska, eu07, wagon
+    def f(sc):
+        rng = np.random.default_rng(hash(rodz) % 1000 if 0 else sum(map(ord, rodz))); en = rodz.startswith("en57"); eu = rodz == "eu07"; L = 10.35 if en else 7.95 if eu else 12.1
+        dol, gora, dach = ((34, 62, 118), (206, 166, 62), (112, 114, 112)) if en else ((30, 66, 42), (122, 152, 104), (96, 98, 96)) if eu else ((62, 72, 44), (62, 72, 44), (92, 92, 88)); z0, z1 = 1.05, 3.75; h = z1 - z0; lit = (255, 226, 156)
+        def bok(d, q):
+            q(0, 0, 2 * L, .95, dol); q(0, .95, 2 * L, h, gora)
+            if not eu: q(0, .12, 2 * L, .18, tuple(int(c * .7) for c in dol))
+            if eu:
+                for x in (2.6, 5.2, 7.9, 10.6, 13.2): q(x - .55, 1.3, x + .55, 2.0, (38, 44, 48)); [q(x - .55, 1.3 + .1 * k, x + .55, 1.34 + .1 * k, (84, 98, 80)) for k in range(7)]
+                for x in (1.1, 14.8): q(x - .35, 1.2, x + .35, 2.1, (255, 230, 170) if x < 2 else (40, 50, 58))
+                T.sign(d, (6.6 * PPM, (h - .75) * PPM, 9.3 * PPM, (h - .3) * PPM), "EU07-212", dol, (226, 220, 196), rng); return
+            drz = (5.2, 15.4) if en else (1.1, 23.1)
+            for x in drz:
+                w = .68 if en else .42; q(x - w, .05, x + w, 2.25, tuple(int(c * .86) for c in gora), outline=(40, 42, 44), width=3); q(x - w + .14, 1.15, x - .07, 2.05, lit); q(x + .07, 1.15, x + w - .14, 2.05, lit)
+            x = 1.3 if en else 2.6
+            while x < 2 * L - (1.2 if en else 2.4):
+                if all(abs(x - a) > 1.3 for a in drz): q(x - .52, 1.1, x + .52, 2.0, lit if rng.random() < .82 else (54, 62, 70), outline=(150, 146, 132), width=3); q(x - .52, 1.72, x + .52, 1.76, (120, 110, 88))
+                x += 1.42 if en else 1.9
+        def czolo(d, q):
+            q(0, 0, 2.9, .95, dol); q(0, .95, 2.9, h, gora); q(0, .5, 2.9, .9, (206, 66, 44) if eu else (216, 176, 70))
+            for a, b in ((.2, 1.3), (1.6, 2.7)): q(a, 1.45, b, 2.25, (46, 56, 66))
+            for a in (.45, 2.45): d.ellipse([(a - .17) * PPM, (h - .87) * PPM, (a + .17) * PPM, (h - .53) * PPM], fill=(255, 244, 206))
+        s = _scianka(sc, 2 * L, h, gora, bok); e = _scianka(sc, 2.9, h, gora, czolo) if rodz in ("en57c", "eu07") else B.solid(sc, tuple(int(c * .6) for c in dol)); dk = B.solid(sc, (34, 32, 31)); dt = sc.texture(T.weather(Image.new("RGB", (160, 160), dach), rng, dirt=.35), wrap=True, key="dach-w")
+        G.box(sc, -L, -1.45, z0, L, 1.45, z1, {"s": s, "e": e, "n": dk, "w": dk, "t": dt})
+        for a, z in ((1.25, .2), (.85, .36)): G.box(sc, -L + .15, -a, z1, L - .15, a, z1 + z, dt, tile=4)
+        G.box(sc, -L + 1, -1.1, .55, L - 1, 1.1, z0, dk); rd = B.solid(sc, (74, 66, 60))
+        for c in ((-L + 3, L - 3) if not eu else (-4, 4)):
+            G.box(sc, c - 1.9, -1.2, .35, c + 1.9, 1.25, .95, dk)
+            for w in (-1.2, 1.2):
+                for k in range(10):
+                    a, b = np.pi * 2 * k / 10, np.pi * 2 * (k + 1) / 10; G.poly(sc, [(c + w, 1.32, .5), (c + w + .48 * np.cos(a), 1.32, .5 + .48 * np.sin(a)), (c + w + .48 * np.cos(b), 1.32, .5 + .48 * np.sin(b))], rd, (1, 0, 0), (0, 0, 1), 1, hint=(0, 1, 0))
+        if rodz in ("en57b", "eu07"):
+            for c in ((0,) if not eu else (-5, 5)):
+                G.box(sc, c - .9, -.8, z1 + .4, c + .9, .8, z1 + .5, B.solid(sc, (150, 60, 44)))
+                for y in (-.7, .7): G.box(sc, c - .05, y - .03, z1 + .5, c + .05, y + .03, z1 + 1.7, rd)
+                G.box(sc, c - .12, -.95, z1 + 1.7, c + .12, .95, z1 + 1.78, rd)
+        elif not en or 1:
+            for c in np.arange(-L + 2.5, L - 2, 3.6): G.box(sc, c - .25, -.25, z1 + .36, c + .25, .25, z1 + .55, rd)
+        skos(sc, 8, 8); return {"tiles": [5, 5]}
+    return f
+
+
+def ob_autobus(v):          # Autosan H9 PKS (0, 1) dziobem na zachod, miejski Ikarus 260 (2) dziobem na wschod; bok do widza
+    def f(sc):
+        rng = np.random.default_rng(90 + v); L = 10.6 if v < 2 else 11.0; z0, z1 = .42, 3.05; h = z1 - z0; ciem = (40, 48, 58)
+        dol, gora = ((172, 52, 38), (222, 214, 190)) if v == 0 else ((40, 84, 140), (214, 212, 198)) if v == 1 else ((190, 58, 34), (214, 176, 84))
+        def bok(d, q):
+            q(0, 0, L, 1.05, dol); q(0, 1.05, L, h, gora); q(0, .98, L, 1.08, (226, 220, 204))
+            for k in range(7): a = (1.5 if v < 2 else .5) + k * 1.28; q(a, 1.2, a + 1.16, 2.1, (255, 228, 160) if v == 2 or rng.random() < .25 else ciem)
+            if v < 2: q(.25, 1.15, 1.3, 2.1, ciem)
+            else:
+                for a in (.9, 5.0, 9.4): q(a, .1, a + 1.2, 2.15, ciem, outline=(200, 190, 160), width=3); q(a + .57, .1, a + .63, 2.15, (200, 190, 160))
+            T.sign(d, (5.0 * PPM, (h - .85) * PPM, 8.4 * PPM, (h - .28) * PPM), "PKS OLSZTYN" if v < 2 else "MPK OLSZTYN", dol, (244, 238, 220), rng)
+        dk = B.solid(sc, (30, 29, 29)); da = sc.texture(T.weather(Image.new("RGB", (160, 160), tuple(int(c * .8) for c in gora)), rng, dirt=.3), wrap=True); X = L / 2
+        G.box(sc, -X, -1.25, z0, X, 1.25, z1, {"s": _scianka(sc, L, h, gora, bok), "e": B.solid(sc, dol), "n": dk, "w": B.solid(sc, gora), "t": da}); G.box(sc, -X + .2, -1.05, z1, X - .2, 1.05, z1 + .12, da, tile=4); G.box(sc, -X + .3, -1.15, .15, X - .3, 1.15, z0, dk)
+        for x in ((-X + 2.2, X - 2.5) if v < 2 else (-X + 2.6, X - 2.4)):
+            for k in range(12):
+                a, b = np.pi * 2 * k / 12, np.pi * 2 * (k + 1) / 12
+                for r, c, dy in ((.5, (24, 23, 23), .02), (.24, (150, 148, 140), .04)): G.poly(sc, [(x, 1.25 + dy, .5), (x + r * np.cos(a), 1.25 + dy, .5 + r * np.sin(a)), (x + r * np.cos(b), 1.25 + dy, .5 + r * np.sin(b))], B.solid(sc, c), (1, 0, 0), (0, 0, 1), 1, hint=(0, 1, 0))
+        skos(sc, 8, 8); return {"tiles": [5, 5]}
+    return f
+
+
+def ob_wiatapks(sc):        # jedna dluga wiata wzdluz skrzydla PKS, 11 stanowisk; tablice z numerami przodem do widza
+    rng = np.random.default_rng(95); D = 31; be = sc.texture(T.weather(Image.new("RGB", (160, 160), (122, 119, 112)), rng, dirt=.35), wrap=True, key="beton-p"); st = B.solid(sc, (78, 88, 92)); pa = sc.texture(T.weather(Image.new("RGB", (160, 160), (98, 98, 97)), rng, dirt=.35), wrap=True, key="papa"); dk = B.solid(sc, (122, 86, 54)); bi = B.solid(sc, (176, 173, 162))
+    G.box(sc, -3.1, -D, 0, 3.1, D, .2, be, tile=4)
+    for y in np.arange(-D + 2, D, 5.8): G.box(sc, -.2, y - .18, .2, .2, y + .18, 3.5, st)
+    G.box(sc, -3.2, -D, 3.5, 3.2, D, 3.8, {"s": bi, "e": bi, "n": bi, "w": bi, "t": pa}, tile=4)
+    for k in range(11):
+        y = -D + 4.2 + 5.3 * k; n = str(k + 1)
+        G.box(sc, 3.2, y, 2.95, 4.5, y + .1, 4.05, {"s": _scianka(sc, 1.3, 1.1, (238, 204, 70), lambda d, q: T.sign(d, (0, 0, 1.3 * PPM, 1.1 * PPM), n, (238, 204, 70), (24, 24, 26), rng)), "e": st, "n": st, "w": st, "t": st}); G.box(sc, 2.2, y - 2, .6, 2.7, y + .2, .68, dk)
+    skos(sc, 8, 8); return {"tiles": [5, 5]}
+
+
+def _dachp(sc, x0, y0, x1, y1, h, rng, n):               # plaski dach z papy: attyka, swietliki, wywietrzniki
+    bt = B.solid(sc, (166, 162, 150)); pa = sc.texture(T.weather(Image.new("RGB", (200, 200), (86, 85, 84)), rng, dirt=.5), wrap=True, key="papa-d"); m = B.solid(sc, (108, 108, 106))
+    for a in ((x0, y0, x1, y0 + .35), (x0, y1 - .35, x1, y1), (x0, y0, x0 + .35, y1), (x1 - .35, y0, x1, y1)): G.box(sc, a[0], a[1], h, a[2], a[3], h + .4, bt)
+    for k in range(n):
+        x, y = rng.uniform(x0 + 2, x1 - 3), rng.uniform(y0 + 2, y1 - 4); w = rng.choice([.5, .7, 1.3]); G.box(sc, x, y, h, x + w, y + .7, h + rng.uniform(.5, 1.3), m)
+    return pa
+
+
+def _pokr(sc, tx, b):
+    x0, y0, x1, y1, z = b; G.poly(sc, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], tx, (1, 0, 0), (0, 1, 0), 5, hint=(0, 0, 1))
+
+
+def _neon(sc, x0, x1, y, z, hh, napis):                  # litery na stelazu na dachu
+    W = int((x1 - x0) * PPM); H = int(hh * PPM); im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im); s = H * 1.3; f = T.font(T.FONT_B, s)
+    while f.getlength(napis) > W * .98: s -= 1; f = T.font(T.FONT_B, s)
+    d.text((W / 2, H / 2), napis, font=f, fill=(186, 220, 255, 255), anchor="mm", stroke_width=int(PPM * .03), stroke_fill=(92, 150, 220, 255))
+    for a in np.linspace(.03, .97, 12): G.box(sc, x0 + (x1 - x0) * a - .03, y - .8, z - .5, x0 + (x1 - x0) * a + .03, y - .7, z + hh * .6, B.solid(sc, (60, 62, 66)))
+    G.wall(sc, (x1, y), (x0, y), z, z + hh, sc.texture(im))
+
+
+def _reklama(d, q, x0, z0, x1, z1, napis, tlo, kol, rng, H): T.sign(d, (x0 * PPM, (H - z1) * PPM, x1 * PPM, (H - z0) * PPM), napis, tlo, kol, rng, border=(60, 60, 60))
+
+
+def ob_dworzec(sc):         # skrzydlo kolejowe 96,5 x 24 m z 1971 r.; wnetrze litery L po lewej, za skrzydlem PKS krotki koniec
+    rng = np.random.default_rng(45); L = 96.5; h = 8.6; X = L / 2; Y = 12.0; bet = (170, 165, 152)
+    def front(d, q):
+        for x in np.arange(0, L, 3.1): q(x, 0, x + .05, h, (146, 141, 130))
+        q(0, 0, L, .35, (120, 117, 110)); g0, g1 = 9.2, 65.2; q(g0, .35, g1, 6.9, (44, 52, 60)); x = g0
+        while x < g1 - .3:
+            lit = rng.random() < .8; c = (232, 180, 104) if lit else (70, 84, 96); q(x + .1, 3.15, x + 1.3, 6.75, c); q(x + .1, 4.9, x + 1.3, 5.0, (120, 124, 124))
+            q(x + .1, .4, x + 1.3, 2.95, (126, 134, 138) if rng.random() < .68 else (232, 180, 104)); q(x + .1, 1.6, x + 1.3, 1.66, (92, 98, 102)); x += 1.4
+        for c in (28.3, 51.2): q(c - 3.6, .35, c + 3.6, 2.95, (255, 230, 168)); [q(c - 3.6 + 1.2 * k, .35, c - 3.52 + 1.2 * k, 2.95, (70, 76, 80)) for k in range(7)]; q(c - 3.6, 2.5, c + 3.6, 2.58, (70, 76, 80))
+        for a, z, b, w, n, t_, k in ((1.2, 3.2, 8.2, 6.2, "KANTOR", (226, 186, 52), (150, 24, 20)), (12.2, 1.1, 18.4, 2.7, "PRASA TYTOŃ", (38, 78, 140), (244, 240, 226)), (34.4, 1.0, 41.4, 2.7, "BAR CZYNNY 24H", (176, 44, 34), (250, 240, 214)), (57.0, 1.1, 63.6, 2.7, "KSERO FOTO", (44, 110, 74), (244, 240, 226)), (36, 4.6, 46, 6.4, "HURTOWNIA DYWANÓW", (232, 226, 208), (30, 70, 130)), (14, 4.6, 22, 6.4, "VIDEO KASETY", (46, 40, 92), (244, 206, 70))): _reklama(d, q, a, z, b, w, n, t_, k, rng, h)
+        for z in (1.0, 4.6): [q(87.2 + 1.5 * k, z, 88.5 + 1.5 * k, z + 1.9, (255, 220, 150) if rng.random() < .5 else (50, 60, 72), outline=(190, 188, 176), width=3) for k in range(6)]
+        d.ellipse([22.2 * PPM, .25 * PPM, 23.6 * PPM, 1.65 * PPM], fill=(255, 250, 226), outline=(40, 42, 46), width=5); d.line([22.9 * PPM, .95 * PPM, 22.9 * PPM, .45 * PPM], fill=(20, 20, 20), width=4); d.line([22.9 * PPM, .95 * PPM, 23.2 * PPM, 1.1 * PPM], fill=(20, 20, 20), width=4)
+    bk = B.solid(sc, bet); pa = _dachp(sc, -X, -Y, X, Y, h, rng, 34); wy = B.solid(sc, (186, 181, 168)); st = B.solid(sc, (84, 90, 92))
+    G.box(sc, -X, -Y, 0, X, Y, h, {"s": _scianka(sc, L, h, bet, front), "e": bk, "n": bk, "w": bk, "t": None}); _pokr(sc, pa, (-X, -Y, X, Y, h))
+    for k in range(9): G.box(sc, -36 + 7 * k, -2, h, -32 + 7 * k, 2, h + .55, {"s": bk, "e": bk, "n": bk, "w": bk, "t": B.solid(sc, (150, 146, 118))})
+    for c in (28.3 - X, 51.2 - X):                            # skrzydlate zadaszenia wejsc
+        o = [(c - 5, Y, 3.1), (c + 5, Y, 3.1), (c + 5, Y + 7, 4.5), (c - 5, Y + 7, 4.5)]; G.poly(sc, [(a, b, z + .35) for a, b, z in o], wy, (1, 0, 0), (0, 1, 0), 4, hint=(0, -.2, 1)); G.poly(sc, o, st, (1, 0, 0), (0, 1, 0), 4, hint=(0, .2, -1))
+        G.poly(sc, [(c - 5, Y + 7, 4.5), (c + 5, Y + 7, 4.5), (c + 5, Y + 7, 4.85), (c - 5, Y + 7, 4.85)], wy, (1, 0, 0), (0, 0, 1), 4, hint=(0, 1, 0)); G.poly(sc, [(c + 5, Y, 3.1), (c + 5, Y + 7, 4.5), (c + 5, Y + 7, 4.85), (c + 5, Y, 3.45)], wy, (0, 1, 0), (0, 0, 1), 4, hint=(1, 0, 0))
+        for x in (-2.6, 2.6): G.box(sc, c + x - .25, Y + 3.6, 0, c + x + .25, Y + 4.1, 3.9, bk)
+    _neon(sc, -36, -4, Y - .8, h + .7, 2.3, "DWORZEC KOLEJOWY")
+    skos(sc, 8, 8); return {"tiles": [5, 5]}
+
+
+def ob_pks(sc):             # skrzydlo autobusowe 59,5 x 21,4 m, prostopadle do kolejowego; do widza szczyt z pasami okien
+    rng = np.random.default_rng(46); X = 10.7; Y = 29.75; h = 8.6; bet = (170, 165, 152)
+    def szczyt(d, q):
+        for x in np.arange(0, 2 * X, 3.05): q(x, 0, x + .05, h, (146, 141, 130))
+        q(0, 0, 2 * X, .35, (120, 117, 110))
+        for s in range(3):
+            for z in (1.0, 4.6):
+                for k in range(4): a = 1.1 + 6.6 * s + 1.5 * k; q(a, z, a + 1.38, z + 2.1, (255, 222, 152) if rng.random() < .68 else (52, 62, 74), outline=(190, 188, 176), width=3); q(a, z + 1.35, a + 1.38, z + 1.42, (190, 188, 176))
+        _reklama(d, q, 7.9, .9, 13.3, 3.2, "OPONY", (28, 44, 96), (246, 206, 60), rng, h); _reklama(d, q, 1.2, 3.35, 9.4, 4.4, "WCZASY NAD MORZEM", (236, 232, 214), (30, 100, 150), rng, h); _reklama(d, q, 14.4, 3.35, 20.2, 4.4, "BIURO PODRÓŻY", (190, 52, 36), (250, 240, 214), rng, h)
+    def bok(d, q):
+        for z in (1.0, 4.6):
+            for k in range(36): a = 1 + 1.6 * k; q(a, z, a + 1.45, z + 2.1, (255, 222, 152) if rng.random() < .75 else (52, 62, 74))
+    bk = B.solid(sc, bet); pa = _dachp(sc, -X, -Y, X, Y, h, rng, 20)
+    G.box(sc, -X, -Y, 0, X, Y, h, {"s": _scianka(sc, 2 * X, h, bet, szczyt), "e": _scianka(sc, 2 * Y, h, bet, bok), "n": bk, "w": bk, "t": None}); _pokr(sc, pa, (-X, -Y, X, Y, h))
+    for k in range(6): G.box(sc, -3, -24 + 8 * k, h, 3, -20.5 + 8 * k, h + .55, {"s": bk, "e": bk, "n": bk, "w": bk, "t": B.solid(sc, (150, 146, 118))})
+    _neon(sc, -X + .3, X - .3, Y - .8, h + .7, 1.7, "DWORZEC AUTOBUSOWY")
+    skos(sc, 8, 8); return {"tiles": [5, 5]}
+
+
+def ob_biurowiec(sc):       # wiezowiec PKP z 1973 r., 36,5 m, pasy okien i betonu plukanego, lacznik do skrzydla PKS na wysokosci pietra
+    rng = np.random.default_rng(47); X = 4.6; Y = 10.8; H = 36.5; z0 = 4.3; bet = (186, 182, 170)
+    def el(W):
+        def r(d, q):
+            for f in range(11):
+                z = .95 + 2.9 * f; q(0, z - .1, W, z + 1.65, (58, 64, 70)); n = int(W / 1.45)
+                for k in range(n): a = .35 + k * (W - .7) / n; q(a, z, a + (W - .7) / n - .12, z + 1.5, (255, 220, 146) if rng.random() < .2 else (66, 80, 96)); q(a, z + 1.0, a + (W - .7) / n - .12, z + 1.06, (186, 184, 174))
+            for x in np.arange(0, W, 2.2): q(x, 0, x + .04, H - z0, (160, 156, 146))
+        return _scianka(sc, W, H - z0, bet, r)
+    bk = B.solid(sc, bet); dk = B.solid(sc, (62, 64, 66)); pa = _dachp(sc, -X, -Y, X, Y, H, rng, 6)
+    G.box(sc, -X + 1.6, -Y + 2, 0, X - 1.6, Y - 2.2, z0, {"s": _scianka(sc, 2 * X - 3.2, z0, (96, 98, 98), lambda d, q: (q(.5, .2, 5.5, 2.8, (255, 228, 166)), [q(.5 + 1.25 * k, .2, .58 + 1.25 * k, 2.8, (60, 64, 68)) for k in range(5)])), "e": dk, "n": dk, "w": dk, "t": dk})
+    for x in (-X + .4, X - .9):
+        for y in np.arange(-Y + .4, Y, 5.0): G.box(sc, x, y, 0, x + .5, y + .5, z0, bk)
+    G.box(sc, -X, -Y, z0, X, Y, H, {"s": el(2 * X), "e": el(2 * Y), "n": bk, "w": bk, "t": None}); _pokr(sc, pa, (-X, -Y, X, Y, H))
+    G.box(sc, -2, -4, H, 2.4, 3, H + 2.6, bk); G.box(sc, -.06, 4, H, .06, 4.12, H + 6, dk)
+    G.box(sc, X, -5.4, z0, X + 7.6, -1.2, z0 + 3.4, {"s": _scianka(sc, 7.6, 3.4, bet, lambda d, q: [q(.3 + 1.2 * k, .9, 1.35 + 1.2 * k, 2.5, (255, 220, 146) if k % 2 else (66, 80, 96)) for k in range(6)]), "e": bk, "n": bk, "w": bk, "t": None}); _pokr(sc, pa, (X, -5.4, X + 7.6, -1.2, z0 + 3.4))
+    skos(sc, 8, 8); return {"tiles": [5, 5]}
+
+
+def ob_przyst(sc):          # wiata przystanku miejskiego pod dworcem
+    rng = np.random.default_rng(49); st = B.solid(sc, (62, 92, 76)); be = B.solid(sc, (120, 117, 110)); dk = B.solid(sc, (128, 88, 52)); da = sc.texture(T.weather(Image.new("RGB", (160, 160), (70, 104, 84)), rng, dirt=.4), wrap=True)
+    G.box(sc, -2.9, -.9, 0, 2.9, .9, .12, be); G.box(sc, -2.6, -.75, .4, 2.6, -.68, 2.2, {"s": _scianka(sc, 5.2, 1.8, (92, 108, 112), lambda d, q: [q(1.3 * k, 0, 1.3 * k + .08, 1.8, (62, 92, 76)) for k in range(4)] + [q(.3, .5, 1.0, 1.5, (232, 226, 206))]), "e": st, "n": st, "w": st, "t": st})
+    for x in (-2.7, 2.6): G.box(sc, x, -.75, 0, x + .1, -.65, 2.4, st); G.box(sc, x, .6, 0, x + .1, .7, 2.4, st)
+    G.box(sc, -1.9, -.55, .48, 1.4, -.1, .56, dk); G.box(sc, -2.95, -1, 2.4, 2.95, .95, 2.52, {"s": st, "e": st, "n": st, "w": st, "t": da}, tile=3)
+    G.box(sc, -2.1, .95, 2.2, 2.1, 1.0, 2.75, {"s": _scianka(sc, 4.2, .55, (240, 206, 70), lambda d, q: T.sign(d, (0, 0, 4.2 * PPM, .55 * PPM), "DWORZEC GŁÓWNY", (240, 206, 70), (24, 24, 24), rng)), "e": st, "n": st, "w": st, "t": st}); skos(sc, 8, 8); return {"tiles": [5, 5]}
+
+
+def ob_taxi(sc):            # slupek postoju
+    rng = np.random.default_rng(48); st = B.solid(sc, (70, 74, 78)); G.box(sc, -.06, -.06, 0, .06, .06, 3, st)
+    G.box(sc, -.8, -.1, 2.9, .8, .1, 3.7, {"s": _scianka(sc, 1.6, .8, (255, 214, 90), lambda d, q: T.sign(d, (0, 0, 1.6 * PPM, .8 * PPM), "TAXI", (255, 214, 90), (24, 22, 20), rng)), "e": st, "n": st, "w": st, "t": st}); skos(sc, 8, 8); return {"tiles": [5, 5]}
+
+
+def ob_stoisko(v):          # dworcowe budki: przyczepa z zapiekankami, blaszaki i rzad lozek-szczek
+    def f(sc):
+        rng = np.random.default_rng(100 + v); sw = (255, 226, 156); st = B.solid(sc, (96, 100, 102))
+        if v == 4:                                                # szczeki
+            for k in range(5):
+                x = .25 + 3.18 * k; c = ((52, 96, 72), (150, 60, 44), (60, 82, 124), (176, 140, 60), (88, 90, 94))[k]; o = k not in (1, 4); m = B.solid(sc, c)
+                tow = lambda d, q: [q(.2 + .27 * i, .5 + .55 * r, .42 + .27 * i, .9 + .55 * r, tuple(int(a) for a in rng.integers(70, 230, 3))) for i in range(10) for r in range(3)]
+                G.box(sc, x, .5, 0, x + 2.95, 2.1, 2.3, {"s": _scianka(sc, 2.95, 2.3, sw, lambda d, q: (tow(d, q), q(0, 0, 2.95, .45, c))) if o else _scianka(sc, 2.95, 2.3, c, lambda d, q: [q(0, .2 * i, 2.95, .2 * i + .03, tuple(int(a * .7) for a in c)) for i in range(12)]), "e": m, "n": m, "w": m, "t": m})
+                if o: G.poly(sc, [(x, 2.1, 2.3), (x + 2.95, 2.1, 2.3), (x + 2.95, 3.1, 2.75), (x, 3.1, 2.75)], m, (1, 0, 0), (0, 1, 0), 1, hint=(0, 0, 1)); G.box(sc, x + .1, 2.1, .6, x + 2.85, 2.8, .72, st)
+            sc.V = [[(p[0] - 8, p[1] - 1.6, p[2]) for p in q] for q in sc.V]; skos(sc, 8, 8); return {"tiles": [5, 5]}
+        napis, c = (("ZAPIEKANKI", (226, 218, 196)), ("HOT-DOGI FRYTKI", (200, 62, 40)), ("KASETY", (44, 76, 128)), ("KWIATY GAZETY", (54, 104, 66)))[v]; W = 4.8 if v else 4.6; X = .7; h = 2.5; z0 = .45 if v == 0 else 0
+        def prz(d, q):
+            q(.5, .9, W - .5, 1.95, sw); q(0, .25, W, .38, (200, 70, 44) if v == 0 else tuple(int(a * .7) for a in c)); q(0, .9 - .07, W, .9, (180, 176, 164))
+            for k in range(12): q(.6 + .29 * k, .95, .8 + .29 * k, 1.2 + .12 * (k % 3), tuple(int(a) for a in rng.integers(60, 220, 3)))
+            T.sign(d, (.25 * PPM, .06 * PPM, (W - .25) * PPM, .48 * PPM), napis, (196, 44, 34) if v != 1 else (244, 204, 70), (252, 244, 220) if v != 1 else (160, 30, 24), rng)
+        m = sc.texture(T.weather(Image.new("RGB", (160, 160), c), rng, dirt=.3), wrap=True)
+        G.box(sc, X, .5, z0, X + W, 2.5, z0 + h, {"s": _scianka(sc, W, h, c, prz), "e": m, "n": m, "w": m, "t": m}); G.box(sc, X + .4, 2.5, z0 + 2.0, X + W - .4, 3.1, z0 + 2.06, B.solid(sc, (190, 50, 38)))
+        if v == 0:
+            G.box(sc, X + .15, .6, z0 + h, X + W - .15, 2.4, z0 + h + .15, m); G.box(sc, X + W, 1.45, .5, X + W + 1.0, 1.6, .6, st)
+            for k in range(10): a, b = np.pi * 2 * k / 10, np.pi * 2 * (k + 1) / 10; G.poly(sc, [(X + 2.3, 2.53, .35), (X + 2.3 + .35 * np.cos(a), 2.53, .35 + .35 * np.sin(a)), (X + 2.3 + .35 * np.cos(b), 2.53, .35 + .35 * np.sin(b))], B.solid(sc, (28, 27, 27)), (1, 0, 0), (0, 0, 1), 1, hint=(0, 1, 0))
+        else: G.box(sc, X + W - 1, .9, h, X + W - .6, 1.3, h + .5, st)
+        sc.V = [[(p[0] - 3.1, p[1] - 1.5, p[2]) for p in q] for q in sc.V]; skos(sc, 8, 8); return {"tiles": [5, 5]}
+    return f
 
 
 def kam(orient, seed):      # waska dzialka 4x3: jedna albo dwie wyzsze kamienice srodmiejskie
@@ -1090,7 +1308,7 @@ def bez_dodatkow(f):        # bez graffiti i bez ladowiska na dachu szpitala
 
 
 for _n, _f in (("kosciol", ob_kosciol), ("szpital", ob_szpital), ("komenda", ob_komenda), ("ratusz", ob_ratusz),
-               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("basteja", ob_basteja), ("murz_h", ob_murz(12, 1)), ("murz_v", ob_murz(1, 7)), ("przygrodek", ob_przygrodek), ("amfi", ob_amfi), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", dworzec), ("stadion", ob_stadion), ("kasa", ob_kasa), ("gazeta", ob_gazeta), ("katedra", ob_katedra), ("ewang", ob_ewang), *[(f"rynv{k}", ob_ryn("v", k, 3)) for k in range(6)], *[(f"rynh{k}", ob_ryn("h", k + 1, 3)) for k in range(3)], ("staromiejska", ob_ryn("h", 3, 5, "RESTAURACJA STAROMIEJSKA")), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
+               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("basteja", ob_basteja), ("murz_h", ob_murz(12, 1)), ("murz_v", ob_murz(1, 7)), ("przygrodek", ob_przygrodek), ("amfi", ob_amfi), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", ob_dworzec), ("pks", ob_pks), ("biurowiec", ob_biurowiec), ("taxi", ob_taxi), ("przyst", ob_przyst), *[(f"peronw{k}", ob_peronw(k)) for k in range(4)], *[(k, ob_wagon(k)) for k in ("en57a", "en57b", "en57c", "eu07", "wagon")], *[(f"autobus{k}", ob_autobus(k)) for k in range(3)], ("wiatapks", ob_wiatapks), *[(f"stoisko{k}", ob_stoisko(k)) for k in range(5)], ("stadion", ob_stadion), ("kasa", ob_kasa), ("gazeta", ob_gazeta), ("katedra", ob_katedra), ("ewang", ob_ewang), *[(f"rynv{k}", ob_ryn("v", k, 3)) for k in range(6)], *[(f"rynh{k}", ob_ryn("h", k + 1, 3)) for k in range(3)], ("staromiejska", ob_ryn("h", 3, 5, "RESTAURACJA STAROMIEJSKA")), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
     JOBS["ob_" + _n] = (bez_dodatkow(_f), "ob", None)
 for _o in ("h", "v"):
     for _s in range(4):
