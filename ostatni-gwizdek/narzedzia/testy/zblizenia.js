@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');const S=__dirname+'/../wyniki/';
-const M=[[['start',null,1],['rynek',65,46,.9],['tramwaj',46,72,1],['obwod',88,64,1],['stadion',118,17,.8],['osiedle',48,88,.8]],[['dworzec',28,15,.9],['rondo',104,62,.8],['aleja',34,53,1],['start',null,1],['familoki',112,31,.9],['bruk',60,47,1.2]]];
+const M=[[['start',null,1],['brama',90,448,1],['zamek',28,467,.8],['rynek',74,495,.8],['lyna',50,555,.7],['jana_pawla',125,400,.7]],[['dworzec',402,54,.7],['bema',297,131,.6],['stadion',758,356,.6],['kormoran',640,500,.6],['kosciuszki',303,410,.6],['urania',488,450,.6]]];
 (async()=>{const b=await chromium.launch(),er=[];
 await Promise.all([0,1].map(async mi=>{const p=await b.newPage({viewport:{width:1280,height:800}});p.on('pageerror',e=>er.push(mi+' '+e.stack.slice(0,400)));
 await p.goto('file://'+require('path').resolve(__dirname,'../../index.html'));await p.waitForFunction(()=>window.__game&&__game.SPR.flood,null,{timeout:60000});

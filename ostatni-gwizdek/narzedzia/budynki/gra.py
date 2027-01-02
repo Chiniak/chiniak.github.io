@@ -334,7 +334,7 @@ def stadium(sc):
     steel = B.solid(sc, (110, 112, 115))
     for xx in (sx - 4, sx + 4):
         G.box(sc, xx - 0.2, py - g - Dn + 0.3, zt - 1, xx + 0.2, py - g - Dn + 0.7, zt, steel)
-    return {}
+    return {"tiles": [32, 13]}
 
 
 # ------------------------------------------------------------ bloki z wielkiej plyty na dzialce 7x3
@@ -442,6 +442,116 @@ def ob_garaze(orient):
     return f
 
 
+# ------------------------------------------------------------ Olsztyn
+def _cegla(w, h, rng, okna=(), ostre=True, lit=.35):   # gotycka sciana z cegly; okna: (x, y_od_ziemi, szer, wys)
+    im = T.brick_wall(int(w * PPM), int(h * PPM), rng, base=(150, 66, 46)); d = ImageDraw.Draw(im)
+    for x, y, a, b in okna:
+        c = (255, 214, 120) if rng.random() < lit else (30, 32, 42)
+        X0, X1, Y0, Y1 = (x - a / 2) * PPM, (x + a / 2) * PPM, (h - y - b) * PPM, (h - y) * PPM
+        d.rectangle([X0 - 4, Y0, X1 + 4, Y1], fill=(96, 44, 32))
+        if ostre: d.polygon([(X0 - 4, Y0), ((X0 + X1) / 2, Y0 - a * PPM * .9), (X1 + 4, Y0)], fill=(96, 44, 32)); d.polygon([(X0, Y0), ((X0 + X1) / 2, Y0 - a * PPM * .7), (X1, Y0)], fill=c)
+        d.rectangle([X0, Y0, X1, Y1], fill=c); d.line([(X0 + X1) / 2, Y0, (X0 + X1) / 2, Y1], fill=(50, 34, 26), width=2)
+    return im
+
+
+def _schodki(sc, x0, x1, y0, y1, z, h, tex, n=4):      # szczyt schodkowy wzdluz x
+    for k in range(n):
+        q = (x1 - x0) / 2 * k / n
+        G.box(sc, x0 + q, y0, z + h * k / n, x1 - q, y1, z + h * (k + 1) / n, tex)
+
+
+def ob_brama(sc):           # Wysoka Brama: przejazd na osi N-S, blendy, schodkowy szczyt
+    rng = np.random.default_rng(41); W, D, H, a = 12.0, 9.0, 21.0, 2.9
+    im = _cegla(W, H, rng, [(x, y, .7, 2.0) for y in (6.5, 10.4, 14.3) for x in (2, 4, 6, 8, 10)], lit=.25); d = ImageDraw.Draw(im)
+    for x in np.arange(1.2, W, 2.4):
+        d.rectangle([x * PPM, 1.2 * PPM, (x + .9) * PPM, 4.3 * PPM], fill=(206, 192, 168))
+    G.poly(sc, [(0, D, 5), (W, D, 5), (W, D, H), (0, D, H)], sc.texture(im.crop((0, 0, im.size[0], int((H - 5) * PPM)))), (1, 0, 0), (0, 0, 1), 1, origin=(0, D, 5), uscale=W, vscale=H - 5, hint=(0, 1, 0))
+    b = sc.texture(T.brick_wall(160, 160, rng, base=(150, 66, 46)), wrap=True, key="gotyk"); dark = B.solid(sc, (26, 20, 20))
+    c = W / 2
+    G.box(sc, 0, 0, 0, c - a, D, 5, b, tile=4); G.box(sc, c + a, 0, 0, W, D, 5, b, tile=4)
+    for k in range(8):       # ostrolukowe podniebienie
+        q = a * (1 - (k / 8) ** 2); z = 2.6 + 2.4 * k / 8
+        G.box(sc, c - a, .05, z, c - q, D - .05, z + .32, b); G.box(sc, c + q, .05, z, c + a, D - .05, z + .32, b)
+    e = sc.texture(_cegla(D, H, rng, [(x, y, .7, 1.8) for y in (6.5, 10.4, 14.3) for x in (2.3, 4.5, 6.7)], lit=.3))
+    G.wall(sc, (W, 0), (W, D), 0, H, e); G.wall(sc, (0, D), (0, 0), 0, H, e); G.wall(sc, (0, 0), (W, 0), 5, H, b)
+    rt = sc.texture(T.roof_tiles(rng), wrap=True, key="dach")
+    G.gable_roof(sc, 0, .8, W, D - .8, H, 6, rt, b, axis="y", ov=0)
+    for y in (0, D - .8): _schodki(sc, 0, W, y, y + .8, H, 7, b, 5)
+    return {"tiles": [4, 3]}
+
+
+def ob_zamek(sc):           # zamek kapituly: dwa skrzydla, mur i okragla baszta na kwadratowej podstawie
+    rng = np.random.default_rng(42); b = sc.texture(T.brick_wall(160, 160, rng, base=(150, 66, 46)), wrap=True, key="gotyk")
+    rt = sc.texture(T.roof_tiles(rng), wrap=True, key="dach")
+    def skrz(x0, y0, x1, y1, h, rh, os):
+        for k, (p, q) in B.faces_of(x0, y0, x1, y1).items():
+            L = float(np.hypot(q[0] - p[0], q[1] - p[1]))
+            G.wall(sc, p, q, 0, h, sc.texture(_cegla(L, h, rng, [(x, y, 1.0, 2.0) for y in (3.5, 8) for x in np.arange(2.5, L - 1.5, 3.6)])))
+        G.gable_roof(sc, x0, y0, x1, y1, h, rh, rt, b, axis=os, ov=.1)
+    skrz(0, 0, 36, 10.5, 13, 8, "x"); skrz(25.5, 12, 36, 35, 11, 7, "y")
+    _schodki(sc, 25.5, 36, 34.3, 35.1, 11, 8, b, 5)
+    G.box(sc, 0, 10.5, 0, 1.2, 35, 7, b, tile=4); G.box(sc, 0, 33.8, 0, 25.5, 35, 7, b, tile=4)
+    G.box(sc, 15.5, 11, 0, 25.5, 20, 13, b, tile=4)          # podstawa baszty
+    G.cylinder(sc, 20.5, 15.5, 4.2, 13, 31, b, B.solid(sc, (70, 60, 56)), n=18, su=5)
+    G.cylinder(sc, 20.5, 15.5, 4.7, 29.5, 32, b, None, n=18, su=5)
+    G.pyramid(sc, 20.5, 15.5, 32, 4.9, 6.5, rt, tile=3.0, n=18, rot=0)
+    return {"tiles": [12, 11]}
+
+
+def ob_stary(sc):           # stary ratusz na rynku: niski, gotycki, z mala sygnaturka
+    rng = np.random.default_rng(43); X1, Y1, h = 28.0, 12.0, 8.5
+    rt = sc.texture(T.roof_tiles(rng), wrap=True, key="dach"); pl = B.solid(sc, (196, 176, 140))
+    for k, (p, q) in B.faces_of(0, 0, X1, Y1).items():
+        L = float(np.hypot(q[0] - p[0], q[1] - p[1])); im = T.plaster_wall(int(L * PPM), int(h * PPM), rng, (196, 170, 128)); d = ImageDraw.Draw(im)
+        for y in (1.0, 5.0):
+            for x in np.arange(2.2, L - 1, 3.1):
+                lit = rng.random() < .5; d.rectangle([(x - .6) * PPM, (h - y - 2.2) * PPM, (x + .6) * PPM, (h - y) * PPM], fill=(255, 214, 120) if lit else (36, 38, 48), outline=(110, 70, 50), width=4)
+        G.wall(sc, p, q, 0, h, sc.texture(im))
+    G.gable_roof(sc, 0, 0, X1, Y1, h, 8, rt, pl, axis="x", ov=.4)
+    cop = sc.texture(T.roof_copper(rng), wrap=True, key="copper")
+    G.box(sc, 13, 5, h + 6, 15, 7, h + 11.5, pl); G.pyramid(sc, 14, 6, h + 11.5, 1.6, 4.5, cop, tile=2.0)
+    return {"tiles": [9, 4]}
+
+
+def ob_urania(sc):          # hala Urania: okragla hala pod plaska kopula
+    rng = np.random.default_rng(44); R = 32.0; im = Image.new("RGB", (4096, 200), (120, 124, 130)); d = ImageDraw.Draw(im)
+    for x in range(0, 4096, 32):
+        d.rectangle([x + 3, 30, x + 29, 130], fill=(250, 214, 130) if rng.random() < .4 else (44, 54, 70)); d.line([x, 0, x, 200], fill=(170, 172, 174), width=4)
+    roof = B.solid(sc, (128, 132, 138)); rib = B.solid(sc, (150, 154, 160))
+    G.cylinder(sc, 33, 33, R, 0, 8, sc.texture(im), None, n=32, su=1 / 32); G.cylinder(sc, 33, 33, R + .7, 8, 9.2, rib, None, n=32, su=1)
+    a = np.linspace(0, 2 * np.pi, 33); prof = [(R + .7, 9.2), (R * .8, 12.5), (R * .55, 15), (R * .28, 16.4), (.01, 16.8)]
+    for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+        for i in range(32):
+            p = [(33 + r * np.cos(t), 33 + r * np.sin(t), z) for r, z, t in ((r0, z0, a[i]), (r0, z0, a[i + 1]), (r1, z1, a[i + 1]), (r1, z1, a[i]))]
+            m = (a[i] + a[i + 1]) / 2; G.poly(sc, p, rib if i % 4 == 0 else roof, (-np.sin(m), np.cos(m), 0), (np.cos(m), np.sin(m), 0), 4.0, hint=(np.cos(m) * .3, np.sin(m) * .3, 1))
+    return {"tiles": [21, 21]}
+
+
+def dworzec(sc):            # Olsztyn Glowny: przeszklony pawilon z 1971 r. i biurowiec PKP
+    rng = np.random.default_rng(45); X1, Y1, h = 64.0, 22.4, 8.5
+    def szklo(L, H, n, lit, napis=None):
+        im = Image.new("RGB", (int(L * PPM), int(H * PPM)), (150, 150, 146)); d = ImageDraw.Draw(im); w = im.size[0] / n
+        top = 1.9 * PPM if napis else .8 * PPM
+        for i in range(n):
+            c = (255, 226, 160) if rng.random() < lit else (52, 64, 82); d.rectangle([i * w + 4, top, (i + 1) * w - 4, im.size[1] - 8], fill=c)
+            d.line([i * w, top + (im.size[1] - top) * .5, (i + 1) * w, top + (im.size[1] - top) * .5], fill=(70, 74, 78), width=6)
+        if napis: T.sign(d, (im.size[0] / 2 - 11 * PPM, .25 * PPM, im.size[0] / 2 + 11 * PPM, 1.7 * PPM), napis, (28, 34, 52), (255, 225, 150), rng)
+        return im
+    top = B.solid(sc, (84, 84, 86)); bet = B.solid(sc, (168, 166, 158))
+    G.box(sc, 18, 0, 0, X1, 19, h, {"s": sc.texture(szklo(46, h, 23, .8, "OLSZTYN GŁÓWNY")), "e": sc.texture(szklo(19, h, 9, .6)), "n": bet, "w": bet, "t": top})
+    G.box(sc, 18, 19, 4.1, X1 - 2, Y1, 4.7, bet)                 # zadaszenie przed wejsciem
+    for x in np.arange(20, X1 - 2, 6): G.box(sc, x - .2, Y1 - .7, 0, x + .2, Y1 - .3, 4.1, bet)
+    H = 31.0
+    def biuro(L):
+        im = T.concrete_panels(int(L * PPM), int(H * PPM), rng, color=(172, 170, 162)); d = ImageDraw.Draw(im)
+        for f in range(9):
+            y = im.size[1] - (f * 3.3 + 3.2) * PPM
+            for x in np.arange(.8, L - 1.6, 2.0): d.rectangle([x * PPM, y, (x + 1.6) * PPM, y + 1.6 * PPM], fill=(255, 220, 140) if rng.random() < .22 else (44, 52, 66))
+        return sc.texture(im)
+    G.box(sc, 1, 4, 0, 17, 18, H, {"s": biuro(16), "e": biuro(14), "n": bet, "w": bet, "t": top}); G.box(sc, 5, 8, H, 11, 13, H + 3, bet)
+    return {"tiles": [20, 7]}
+
+
 def kam(orient, seed):      # waska dzialka 4x3: jedna albo dwie wyzsze kamienice srodmiejskie
     def f(sc):
         rng = np.random.default_rng(seed)
@@ -462,7 +572,7 @@ def bez_dodatkow(f):        # bez graffiti i bez ladowiska na dachu szpitala
 
 
 for _n, _f in (("kosciol", ob_kosciol), ("szpital", ob_szpital), ("komenda", ob_komenda), ("ratusz", ob_ratusz),
-               ("fabryka", ob_fabryka), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
+               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("stary", ob_stary), ("urania", ob_urania), ("dworzec", dworzec), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
     JOBS["ob_" + _n] = (bez_dodatkow(_f), "ob", None)
 for _o in ("h", "v"):
     for _s in range(4):
@@ -473,7 +583,7 @@ def run(name):
     fn, kind, o = JOBS[name]
     sc = Scene()
     meta = fn(sc) or {}
-    gpm = GPM if kind != "stadium" else 32.0 / GOAL_MPT
+    gpm = GPM
     K = gpm * SS
     info = {}
     if kind == "stadium":
@@ -493,6 +603,7 @@ def run(name):
                      ox=round(ox / SS, 2), oy=round(oy / SS, 2)))
     if kind == "stadium":
         meta["mscale"] = gpm
+    json.dump(meta, open(f"{OUT}/{name}.json", "w"))
     print(name, img.size, os.path.getsize(f"{OUT}/{name}.webp") // 1024, "KB", flush=True)
     return meta
 
