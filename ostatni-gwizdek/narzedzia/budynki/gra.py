@@ -344,7 +344,7 @@ BLOK_NIGHT = dict(sun=(-0.05, 0.6, 0.9), sun_col=(0.46, 0.48, 0.56), sky_col=(0.
 BLOK_D = 8.4    # glebokosc; reszta dzialki to balkony i schody
 
 
-def blok(orient, seed, floors=5, mural=False):
+def blok(orient, seed, floors=5, mural=False, L=LW, Dp=BLOK_D, klatki=2):
     def f(sc):
         w0, b0 = T.weather, G.box
         h = 1.2 + floors * 2.8 + 1
@@ -362,7 +362,7 @@ def blok(orient, seed, floors=5, mural=False):
         T.weather, G.box = weather, box
         try:
             X.NR_SZCZYT = False      # numer ze szczytu maluje gra, prawdziwy dla kazdego budynku
-            X.blok(sc, np.random.default_rng(seed), 0, 0, L=LW, Dp=BLOK_D, floors=floors, entrances=2, mural=mural)
+            X.blok(sc, np.random.default_rng(seed), 0, 0, L=L, Dp=Dp, floors=floors, entrances=klatki, mural=mural)
         finally:
             T.weather, G.box = w0, b0
         if orient == "v":   # obrot: front z poludnia na wschod
@@ -424,6 +424,29 @@ def pawilon(orient, seed, L=LW):      # osiedlowy pawilon handlowy: parterowy, p
 for _o in "hv":
     for _s in (0, 1): JOBS[f"paw_{_o}{_s}"] = (pawilon(_o, 31 + _s + 2 * (_o == "v")), "lot", _o)
     JOBS[f"pawm_{_o}"] = (pawilon(_o, 35 + (_o == "v"), 12.8), "lot", _o)
+# osiedla stoja pod prawdziwymi katami z mapy: po jednym modelu na kat (OSIEDLA.katy), srodek modulu w (0, 0)
+def pod_katem(f, L, kat):
+    def g(sc):
+        meta = f(sc) or {}; c, s = np.cos(np.radians(kat)), np.sin(np.radians(kat))
+        q = lambda x, y: (x * c - y * s, x * s + y * c)
+        sc.V = [[(*q(p[0] - L / 2, p[1] - sc.POL), p[2]) for p in v] for v in sc.V]
+        sc.HINT = [(*q(n[0], n[1]), n[2]) if n is not None else None for n in sc.HINT]
+        return meta
+    return g
+
+
+def polowa(f, d):
+    def g(sc): sc.POL = d; return f(sc)
+    return g
+
+
+import re as _re
+_m = _re.search(r'const OSIEDLA=\{"katy":(\[.*?\])', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../index.html"), encoding="utf8").read())
+for _k, _kat in enumerate(json.loads(_m[1]) if _m else []):
+    for _n, _f, _L, _d in ((f"bl{_k}a", blok("h", 7 + _k * 31), LW, 4.48), (f"bl{_k}b", blok("h", 21 + _k * 37), LW, 4.48), (f"mu{_k}", blok("h", 5, mural=True), LW, 4.48),
+                           (f"wz{_k}", blok("h", 11 + _k * 29, floors=11, L=16.32, klatki=1), 16.32, 4.48), (f"pk{_k}", blok("h", 13 + _k * 23, floors=10, L=16.32, Dp=15.6, klatki=1), 16.32, 8.32),
+                           (f"pw{_k}", pawilon("h", 31 + _k), LW, 4.48), (f"pm{_k}", pawilon("h", 35 + _k, 12.8), 12.8, 4.48)):
+        JOBS[_n] = (pod_katem(polowa(_f, _d), _L, _kat), "lot", None)
 JOBS["station"] = (station, "station", None)
 JOBS["stadium"] = (stadium, "stadium", None)
 
@@ -1524,7 +1547,7 @@ def run(name):
         img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=0.8,
                      sun=(-0.3, 0.4, 1.0), sun_col=(0.78, 0.80, 0.82), sky_col=(0.26, 0.29, 0.38), info=info)
     else:
-        img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=ZS, info=info, **(BLOK_NIGHT if name.startswith(("blok", "paw", "ob_")) else NIGHT))
+        img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=ZS, info=info, **(BLOK_NIGHT if name.startswith(("bl", "wz", "pk", "mu", "pw", "pm", "paw", "ob_")) else NIGHT))
     img = grade(img, sat=0.9, contrast=1.05, warm=(1.0, 1.0, 1.0))
     a = np.asarray(img.getchannel("A"))
     ys, xs = np.nonzero(a > 6)

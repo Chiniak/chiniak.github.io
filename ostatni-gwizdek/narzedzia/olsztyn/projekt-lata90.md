@@ -105,3 +105,10 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 - `adresy.py` (uruchamiać na końcu, po `generuj.py`, `starowka.py`, `osiedla.py`) przypisuje działkom prawdziwe adresy z państwowego rejestru (Overture Maps, theme=addresses; pobiera je `pobierz.py`).
 - Na blokach numer jest malowany na szczycie, na innych domach wisi niebieska tabliczka. Kilka działek jednego długiego budynku może mieć ten sam numer.
 - Rejestr jest dzisiejszy: numery z lat 90. mogły się miejscami różnić. Budynki bez adresu w rejestrze nie mają numeru.
+
+## Układ bloków
+
+- Bloki, wieżowce i pawilony stoją pod prawdziwym kątem z mapy (`OSIEDLA.bloki`, 14 kątów w `OSIEDLA.katy`). Jeden budynek to jedna prosta linia modułów; osobne budynki się nie stykają. Schodkowe są tylko te, które mają taki obrys w rzeczywistości.
+- Wieżowce składają się z modułów po jednej klatce (16,3 m): 33 m to 2 klatki, 49 m to 3, 65 m to 4, czyli dwa dwuklatkowe złączone (np. Dworcowa 58). Punktowce ok. 34 x 17 m (Dworcowa 10-18, Kołobrzeska 13) mają osobny, głębszy model.
+- Modele na każdy kąt robi `gra.py` (`bl`, `wz`, `pk`, `pw`, `pm`, `mu` + numer kąta). Po zmianie kątów trzeba je wyrenderować od nowa i wkleić `osadz.py`.
+
