@@ -536,19 +536,175 @@ def ob_zamek(sc):           # zamek kapituly: dwa skrzydla, mur i okragla baszta
     return {"tiles": [12, 11]}
 
 
-def ob_stary(sc):           # stary ratusz na rynku: niski, gotycki, z mala sygnaturka
-    rng = np.random.default_rng(43); X1, Y1, h = 28.0, 12.0, 8.5
-    rt = sc.texture(T.roof_tiles(rng), wrap=True, key="dach"); pl = B.solid(sc, (196, 176, 140))
-    for k, (p, q) in B.faces_of(0, 0, X1, Y1).items():
-        L = float(np.hypot(q[0] - p[0], q[1] - p[1])); im = T.plaster_wall(int(L * PPM), int(h * PPM), rng, (196, 170, 128)); d = ImageDraw.Draw(im)
-        for y in (1.0, 5.0):
-            for x in np.arange(2.2, L - 1, 3.1):
-                lit = rng.random() < .5; d.rectangle([(x - .6) * PPM, (h - y - 2.2) * PPM, (x + .6) * PPM, (h - y) * PPM], fill=(255, 214, 120) if lit else (36, 38, 48), outline=(110, 70, 50), width=4)
-        G.wall(sc, p, q, 0, h, sc.texture(im))
-    G.gable_roof(sc, 0, 0, X1, Y1, h, 8, rt, pl, axis="x", ov=.4)
-    cop = sc.texture(T.roof_copper(rng), wrap=True, key="copper")
-    G.box(sc, 13, 5, h + 6, 15, 7, h + 11.5, pl); G.pyramid(sc, 14, 6, h + 11.5, 1.6, 4.5, cop, tile=2.0)
-    return {"tiles": [9, 4]}
+def ob_stary(sc):           # stary ratusz 1949-2003: cztery skrzydla wokol podworka, pod tynkiem, bez wiezyczki
+    rng = np.random.default_rng(43); h = 8.2; W, D = 25.0, 34.8
+    rt = sc.texture(T.roof_tiles(rng), wrap=True, key="dach"); ty = (198, 180, 144)
+    pl = sc.texture(T.weather(Image.new("RGB", (160, 160), ty), rng, dirt=.12), wrap=True, key="tynk-ratusz")
+    def sciana(L, h, drzwi=()):
+        im = T.plaster_wall(int(L * PPM), int(h * PPM), rng, ty); d = ImageDraw.Draw(im); q = lambda a, b, c, e, f, **k: d.rectangle([a * PPM, (h - e) * PPM, c * PPM, (h - b) * PPM], fill=f, **k)
+        q(0, 0, L, .9, (128, 118, 104)); q(0, h - .5, L, h, (222, 210, 184)); q(0, h - .62, L, h - .5, (140, 124, 96))
+        if h > 6: q(0, 4.15, L, 4.45, (220, 208, 182)); q(0, 4.05, L, 4.15, (146, 130, 102))
+        n = max(1, int(round((L - 1.2) / 2.9)))
+        for f, y in enumerate((1.35, 5.0) if h > 6 else (1.35,)):
+            for k in range(n):
+                x = L * (k + .5) / n; a, b = .55, 1.95
+                if f == 0 and k in drzwi:
+                    q(x - 1.15, 0, x + 1.15, 3.5, (222, 210, 184)); q(x - .85, 0, x + .85, 3.15, (74, 46, 30)); q(x - .7, 2.35, x + .7, 2.95, (255, 214, 120)); d.line([x * PPM, (h - 2.35) * PPM, x * PPM, h * PPM], fill=(34, 20, 14), width=3); continue
+                q(x - a - .2, y - .18, x + a + .2, y + b + .2, (222, 210, 184)); q(x - a, y, x + a, y + b, (255, 214, 120) if rng.random() < .42 else (34, 38, 50))
+                d.line([x * PPM, (h - y - b) * PPM, x * PPM, (h - y) * PPM], fill=(232, 226, 210), width=4); d.line([(x - a) * PPM, (h - y - b * .68) * PPM, (x + a) * PPM, (h - y - b * .68) * PPM], fill=(232, 226, 210), width=4)
+                q(x - a - .28, y - .26, x + a + .28, y - .14, (150, 134, 106))
+        return sc.texture(im)
+    def skrz(x0, y0, x1, y1, h, rh, os, drzwi={}):
+        for k, (p, q) in B.faces_of(x0, y0, x1, y1).items(): G.wall(sc, p, q, 0, h, sciana(float(np.hypot(q[0] - p[0], q[1] - p[1])), h, drzwi.get(k, ())))
+        G.gable_roof(sc, x0, y0, x1, y1, h, rh, rt, pl, axis=os, ov=.35)
+    skrz(0, 4, 10.4, 30, h, 6.2, "y")                                # skrzydlo zachodnie
+    skrz(0, 0, W - .6, 11.2, h, 6.2, "x", {"e": (1,)})               # polnocne
+    skrz(W - 5.6, 11.2, W - .6, 24.6, h, 3.4, "y", {"e": (3,)})           # polnocno-wschodnie, miedzywojenne
+    skrz(0, D - 10.2, W, D, h, 7.2, "x", {"s": (4,), "e": (1,)})     # poludniowe, najstarsze
+    G.box(sc, 10, 11, 0, 19.6, 24.8, .04, B.solid(sc, (96, 92, 86))); c = B.solid(sc, (40, 44, 56)); okn = sc.texture(Image.new("RGB", (8, 8), (255, 214, 120)))
+    for x in (0, W - .45):                                            # murki szczytowe nad polacia
+        for k in range(14): u = k / 14; G.box(sc, x, D - 10.2 + 5.1 * u, h + 7.2 * u, x + .45, D - 5.1 * u, h + 7.2 * (u + 1 / 14) + .35, pl)
+    for y, z, a in ((D - 7.6, 1.0, .35), (D - 6.1, 1.3, .55), (D - 4.1, 1.3, .55), (D - 2.6, 1.0, .35)):   # okienka w szczycie od wschodu
+        G.box(sc, W - .02, y - a - .1, h + .7, W + .03, y + a + .1, h + .9 + z, B.solid(sc, (222, 210, 184))); G.box(sc, W, y - a, h + .8, W + .05, y + a, h + .8 + z, okn if a > .5 else c)
+    kam = B.solid(sc, (150, 142, 128)); p = 25.0 * 4.5 / 8                 # kamienny portal od poludnia
+    for x in (p - 1.35, p + 1.0): G.box(sc, x, D, 0, x + .35, D + .3, 3.5, kam)
+    G.box(sc, p - 1.55, D, 3.5, p + 1.55, D + .42, 3.95, kam); G.box(sc, p - 1.5, D, 0, p + 1.5, D + .7, .28, kam)
+    for x, y in ((6.5, D - 5.6), (18, D - 5.6), (5.6, 15), (5.6, 21), (14, 6)): G.box(sc, x - .45, y - .7, h + 4, x + .45, y + .7, h + 8.2, sc.texture(T.brick_wall(120, 120, rng), wrap=True, key="brick_small"))
+    return {"tiles": [8, 11]}
+
+
+def ob_katedra(sc):         # sw. Jakub: gotycka hala 59 x 25 m na osi pn.-pd., wieza od poludnia, wtopiona w korpus
+    rng = np.random.default_rng(46); W, D, h = 24.6, 59.0, 13.0; xw, tw = W / 2, 10.0
+    b = sc.texture(T.brick_wall(160, 160, rng, base=(150, 66, 46)), wrap=True, key="gotyk"); rt = sc.texture(T.roof_tiles(rng, (132, 62, 46)), wrap=True, key="dachk"); ka = B.solid(sc, (170, 160, 140)); cop = sc.texture(T.roof_copper(rng), wrap=True, key="copper")
+    x0, x1 = .9, W - .9
+    for k, (p, q) in B.faces_of(x0, 0, x1, D).items():
+        L = float(np.hypot(q[0] - p[0], q[1] - p[1])); n = 8 if L > 30 else 3
+        ok = [(L * (i + .5) / n, 3.0, 1.9, 6.6) for i in range(n)] if k != "s" else [(3.6, 3, 1.7, 6.2), (L - 3.6, 3, 1.7, 6.2)]
+        G.wall(sc, p, q, 0, h, sc.texture(_cegla(L, h, rng, ok, lit=.55)))
+    G.gable_roof(sc, x0, 0, x1, D - 1, h, 14.5, rt, b, axis="y", ov=0)
+    _schodki(sc, x0, x1, 0, .9, h, 15.2, b, 9); _schodki(sc, x0, x1, D - 1, D, h, 14.6, b, 9)
+    for i in range(9):                                   # przypory
+        y = .6 + (D - 1.2) * i / 8
+        for a, c in ((0, x0), (x1, W)): G.box(sc, a, y - .55, 0, c, y + .55, 9.4, b, tile=4); G.box(sc, a, y - .6, 9.4, c, y + .6, 9.7, ka)
+    th = 37.0; y0, y1 = D - tw, D + .25; a, c = xw - tw / 2, xw + tw / 2
+    im = _cegla(tw, th, rng, [(x, y, 1.0, 3.4) for y in (14, 20, 26, 31.2) for x in (2.2, 5, 7.8)], lit=.12); d = ImageDraw.Draw(im)
+    for y in (12.4, 18.4, 24.4, 30.0, 36.0): d.rectangle([0, (th - y - .35) * PPM, tw * PPM, (th - y) * PPM], fill=(190, 172, 140))
+    fr = im.copy(); d = ImageDraw.Draw(fr); px = PPM                     # portal ostrolukowy i okno nad nim
+    for r, k in ((2.1, (96, 44, 32)), (1.75, (172, 100, 74)), (1.4, (58, 36, 26))): d.rectangle([(5 - r) * px, (th - 3.6) * px, (5 + r) * px, th * px], fill=k); d.polygon([((5 - r) * px, (th - 3.6) * px), (5 * px, (th - 3.6 - r * 1.5) * px), ((5 + r) * px, (th - 3.6) * px)], fill=k)
+    d.ellipse([4.1 * px, (th - 33.0 + 20.6) * px, 5.9 * px, (th - 33.0 + 22.4) * px], fill=(252, 226, 150), outline=(70, 56, 40), width=5)
+    for k, (p, q) in B.faces_of(a, y0, c, y1).items(): G.wall(sc, p, q, 0, th, sc.texture(fr if k == "s" else im))
+    for u in (a, c): G.box(sc, u - .8, D - 1.2, 0, u + .8, D + .9, 11.5, b, tile=4); G.pyramid(sc, u, D - .1, 11.5, 1.1, 1.6, b, tile=4)
+    G.box(sc, a - .3, y0 - .3, th, c + .3, y1 + .3, th + .5, ka); cy = (y0 + y1) / 2
+    G.pyramid(sc, xw, cy, th + .5, 6.6, 7.0, rt, tile=2.5, n=4); G.cylinder(sc, xw, cy, 1.9, th + 5.2, th + 9.4, cop, None, n=8, su=4); G.pyramid(sc, xw, cy, th + 9.4, 2.5, 8.5, cop, tile=2.0, n=8, rot=np.pi / 8)
+    return {"tiles": [8, 19]}
+
+
+def ob_ewang(sc):           # kosciol ewangelicki Chrystusa Zbawiciela: neogotyk z czerwonej cegly, wieza od ul. Zamkowej
+    rng = np.random.default_rng(47); W, h = 15.4, 9.5; b = sc.texture(T.brick_wall(160, 160, rng, base=(158, 62, 44)), wrap=True, key="neo"); rt = sc.texture(T.roof_slate(rng), wrap=True, key="lupek"); ka = B.solid(sc, (176, 164, 142))
+    for k, (p, q) in B.faces_of(.8, 4, W - .8, 27).items():
+        L = float(np.hypot(q[0] - p[0], q[1] - p[1])); n = 5 if L > 18 else 2
+        G.wall(sc, p, q, 0, h, sc.texture(_cegla(L, h, rng, [(L * (i + .5) / n, 2.4, 1.3, 4.6) for i in range(n)] if L > 18 else [(2.4, 2.4, 1.1, 4.4), (L - 2.4, 2.4, 1.1, 4.4)], lit=.6)))
+    G.gable_roof(sc, .8, 4, W - .8, 27, h, 9.6, rt, b, axis="y", ov=.25); _schodki(sc, .8, W - .8, 26.4, 27.1, h, 10, b, 7)
+    G.box(sc, 4, 0, 0, W - 4, 4, 8, b, tile=4); G.hip_roof(sc, 4, 0, W - 4, 6, 8, 5, rt)
+    for i in range(6):
+        for a, c in ((0, .8), (W - .8, W)): y = 4.6 + 21.8 * i / 5; G.box(sc, a, y - .4, 0, c, y + .4, 7, b, tile=4)
+    a, c, y0, y1, th = W / 2 - 3, W / 2 + 3, 23.6, 29.6, 24.0
+    im = _cegla(6, th, rng, [(x, y, .9, 2.8) for y in (11, 18.5) for x in (1.9, 4.1)], lit=.3); fr = _cegla(6, th, rng, [(3, 0, 1.9, 3.2), (3, 6.6, 1.5, 2.2), (1.9, 11, .9, 2.8), (4.1, 11, .9, 2.8), (1.9, 18.5, .9, 2.8), (4.1, 18.5, .9, 2.8)], lit=.4)
+    for k, (p, q) in B.faces_of(a, y0, c, y1).items(): G.wall(sc, p, q, 0, th, sc.texture(fr if k == "s" else im))
+    for z in (9.6, 16.8, th): G.box(sc, a - .2, y0 - .2, z, c + .2, y1 + .2, z + .35, ka)
+    for u in (a, c):
+        for v in (y0, y1): G.box(sc, u - .5, v - .5, th, u + .5, v + .5, th + 1.8, b); G.pyramid(sc, u, v, th + 1.8, .8, 2.4, rt, tile=2)
+    G.pyramid(sc, W / 2, (y0 + y1) / 2, th + .35, 3.4, 15, rt, tile=2.0, n=8, rot=np.pi / 8)
+    return {"tiles": [5, 9]}
+
+
+# kamienice rynku z lat 50.: podcienia, pietra pod sgraffitem, szczyty stylizowane na renesans i barok
+RYN = [((206, 170, 112), (122, 76, 48)), ((186, 120, 92), (236, 214, 176)), ((150, 164, 138), (78, 84, 70)), ((214, 200, 168), (140, 70, 50)), ((188, 148, 84), (88, 60, 44)), ((160, 150, 150), (96, 60, 56))]
+
+
+def _sgraffito(d, X0, Y0, X1, Y1, c, rodzaj, rng):      # pas dekoracji wydrapany w tynku
+    w = X1 - X0; s = Y1 - Y0
+    if rodzaj == 0:
+        n = max(2, int(w / s))
+        for k in range(n):
+            x = X0 + w * (k + .5) / n; r = s * .36; d.ellipse([x - r, Y0 + s / 2 - r, x + r, Y0 + s / 2 + r], outline=c, width=4); d.line([x - r, Y0 + s / 2, x + r, Y0 + s / 2], fill=c, width=3); d.line([x, Y0 + s / 2 - r, x, Y0 + s / 2 + r], fill=c, width=3)
+    elif rodzaj == 1:
+        n = max(3, int(w / s * 1.3)); p = []
+        for k in range(n * 2 + 1): p.append((X0 + w * k / (2 * n), Y0 + (s * .18 if k % 2 else s * .82)))
+        d.line(p, fill=c, width=5)
+        for k in range(n): x = X0 + w * (k + .5) / n; d.ellipse([x - 5, Y1 - s * .32, x + 5, Y1 - s * .32 + 10], fill=c)
+    else:
+        n = max(2, int(w / s * .9))
+        for k in range(n):
+            x = X0 + w * (k + .5) / n
+            for a in (-1, 1): d.arc([x - s * .5 + a * s * .22, Y0 + s * .15, x + s * .5 + a * s * .22, Y1 - s * .12], 200 if a > 0 else 250, 290 if a > 0 else 340, fill=c, width=4)
+            d.polygon([(x, Y0 + s * .15), (x + s * .15, Y0 + s * .5), (x, Y0 + s * .85), (x - s * .15, Y0 + s * .5)], fill=c)
+    for y in (Y0, Y1): d.line([X0, y, X1, y], fill=c, width=4)
+
+
+def _postac(d, x, y, h, c):                             # stojaca postac w sgraffito (rzemieslnik, mieszczka)
+    d.ellipse([x - h * .09, y - h, x + h * .09, y - h * .8], fill=c); d.polygon([(x - h * .13, y - h * .76), (x + h * .13, y - h * .76), (x + h * .2, y), (x - h * .2, y)], fill=c)
+    d.line([(x - h * .12, y - h * .72), (x - h * .28, y - h * .45), (x - h * .12, y - h * .36)], fill=c, width=5); d.line([(x + h * .12, y - h * .72), (x + h * .3, y - h * .9)], fill=c, width=5)
+
+
+def _rynkowa(sc, seed, W, D, napis=None):
+    rng = np.random.default_rng(700 + seed); wall, c = RYN[seed % len(RYN)]; z1, FH = 3.7, 3.05; h = z1 + 2 * FH + .55; g = 2.7
+    im = T.plaster_wall(int(W * PPM), int((h - z1) * PPM), rng, wall); d = ImageDraw.Draw(im); H = h - z1; px = PPM
+    n = max(3, int(round(W / 3.0))); ram = tuple(min(255, int(v * 1.0 + 40)) for v in wall)
+    _sgraffito(d, 8, (H - .52) * px, W * px - 8, (H - .08) * px, c, seed % 3, rng)
+    _sgraffito(d, 8, .1 * px, W * px - 8, .46 * px, c, (seed + 1) % 3, rng)
+    for f in (0, 1):
+        y = .95 + f * FH
+        for k in range(n):
+            x = W * (k + .5) / n; a, b = .52, 1.6
+            d.rectangle([(x - a - .16) * px, (H - y - b - .16) * px, (x + a + .16) * px, (H - y + .14) * px], fill=ram); d.rectangle([(x - a) * px, (H - y - b) * px, (x + a) * px, (H - y) * px], fill=(255, 214, 120) if rng.random() < .4 else (34, 38, 50))
+            d.line([x * px, (H - y - b) * px, x * px, (H - y) * px], fill=(236, 230, 214), width=4); d.line([(x - a) * px, (H - y - b * .66) * px, (x + a) * px, (H - y - b * .66) * px], fill=(236, 230, 214), width=3)
+            if k < n - 1:
+                X = W * (k + 1) / n
+                if f == 1 and seed % 2 == 0: _postac(d, X * px, (H - y + .05) * px, 1.55 * px, c)
+                else: _sgraffito(d, (X - .42) * px, (H - y - 1.35) * px, (X + .42) * px, (H - y - .35) * px, c, (seed + f) % 3, rng)
+    G.wall(sc, (W, D), (0, D), z1, h, sc.texture(im))
+    pl = sc.texture(T.weather(Image.new("RGB", (160, 160), tuple(int(v * .9) for v in wall)), rng, dirt=.12), wrap=True); cok = B.solid(sc, tuple(int(v * .72) for v in wall)); ciem = B.solid(sc, (58, 54, 50))
+    for k, (p, q) in B.faces_of(0, 0, W, D).items():
+        if k != "s": G.wall(sc, p, q, 0, h, pl)
+    w = Image.new("RGB", (int(W * px), int(z1 * px)), (96, 84, 70)); e = ImageDraw.Draw(w); m = max(2, int(round(W / 3.3))); S = W / m
+    for k in range(m):                                  # witryny w glebi podcieni
+        a, b = (k * S + .5) * px, ((k + 1) * S - .5) * px
+        e.rectangle([a, .9 * px, b, (z1 - .5) * px], fill=(255, 206, 126), outline=(70, 46, 32), width=7); e.line([(a + b) / 2, .9 * px, (a + b) / 2, (z1 - .5) * px], fill=(70, 46, 32), width=5)
+        for _ in range(5): X = rng.uniform(a + 12, b - 40); e.rectangle([X, (z1 - .5) * px - rng.uniform(16, 44), X + 24, (z1 - .5) * px - 4], fill=tuple(int(v) for v in rng.integers(70, 190, 3)))
+    G.wall(sc, (W - .1, D - g), (.1, D - g), 0, z1, sc.texture(w))
+    for k in range(m + 1):                              # filary i luki
+        x = min(max(k * S, .42), W - .42); G.box(sc, x - .42, D - .8, 0, x + .42, D, z1, cok)
+    for k in range(m):
+        x0, x1 = (k * S + .42 if k else .84), ((k + 1) * S - .42 if k < m - 1 else W - .84); x, a = (x0 + x1) / 2, (x1 - x0) / 2
+        for u in range(7):
+            q = a * np.sqrt(max(0, 1 - ((u + 1) / 7.6) ** 2)); z = 2.2 + 1.5 * u / 7
+            G.box(sc, x0, D - .8, z, x - q, D, z + .23, cok); G.box(sc, x + q, D - .8, z, x1, D, z + .23, cok)
+    G.box(sc, 0, D - .02, z1 - .1, W, D + .14, z1 + .1, cok); G.box(sc, 0, D - .05, h - .12, W, D + .22, h + .1, cok)
+    rt = sc.texture(T.roof_tiles(rng, [(150, 68, 48), (128, 60, 45), (138, 74, 52)][seed % 3]), wrap=True, key=("dachr", seed % 3)); cegla = sc.texture(T.brick_wall(120, 120, rng), wrap=True, key="brick_small")
+    if napis:
+        G.gable_roof(sc, 0, 0, W, D, h, 5.6, rt, pl, axis="x", ov=.12); im = Image.new("RGB", (int((W - 2) * 40), 48), (52, 24, 22)); q = ImageDraw.Draw(im); F = T.font(T.FONT_B, 40)
+        q.text((im.size[0] / 2, 24), napis, fill=(255, 226, 150), font=F, anchor="mm"); G.wall(sc, (W - 1, D + .2), (1, D + .2), z1 + .02, z1 + .62, sc.texture(im))
+        for x in np.arange(2, W - 1, 3.0): G.box(sc, x - .7, D - 2.6, h + .9, x + .7, D - .9, h + 2.5, pl); G.gable_roof(sc, x - .7, D - 3.6, x + .7, D - .9, h + 2.5, .8, rt, pl, axis="y", ov=.1); G.box(sc, x - .4, D - .92, h + 1.2, x + .4, D - .86, h + 2.2, sc.texture(Image.new("RGB", (8, 8), (255, 214, 120))))
+    else:
+        rh = 5.4; G.gable_roof(sc, 0, 0, W, D - .5, h, rh, rt, pl, axis="y", ov=0)
+        if seed % 3 == 0: _schodki(sc, 0, W, D - .5, D, h, rh + .7, pl, 5)                       # renesansowy, schodkowy
+        elif seed % 3 == 1:                                                                     # barokowy, falisty
+            for k in range(14):
+                u = k / 14; a = W / 2 * (1 - u ** 1.5 * .8) * (1 - .1 * np.sin(u * 12.5)); G.box(sc, W / 2 - a, D - .5, h + (rh + .6) * u, W / 2 + a, D, h + (rh + .6) * (u + 1 / 14), pl)
+        else:                                                                                   # trojkatny z attyka
+            for k in range(12): a = W / 2 * (1 - k / 12.5); G.box(sc, W / 2 - a, D - .5, h + rh * k / 12, W / 2 + a, D, h + rh * (k + 1) / 12, pl)
+        o = Image.new("RGB", (96, 96), wall); q = ImageDraw.Draw(o); q.ellipse([10, 10, 86, 86], outline=c, width=8); q.rectangle([34, 24, 62, 74], fill=(255, 214, 120) if seed % 2 else (36, 40, 52), outline=ram, width=4)
+        G.wall(sc, (W / 2 + .95, D + .03), (W / 2 - .95, D + .03), h + .7, h + 2.6, sc.texture(o))
+    G.box(sc, W * .28 - .4, D * .35, h + 1.5, W * .28 + .4, D * .35 + 1.2, h + 5.6, cegla)
+
+
+def ob_ryn(o, seed, n, napis=None):
+    def f(sc):
+        W = n * 3.2; _rynkowa(sc, seed, W, 15.4, napis)
+        if o == "v": obrot(sc, W)
+        return {"tiles": [n, 5] if o == "h" else [5, n]}
+    return f
 
 
 def ob_urania(sc):          # hala Urania 1978: pierscien 70 m, kopula do 27 m, elewacja z plyt metalowych nad przeszklonym parterem
@@ -758,7 +914,7 @@ def bez_dodatkow(f):        # bez graffiti i bez ladowiska na dachu szpitala
 
 
 for _n, _f in (("kosciol", ob_kosciol), ("szpital", ob_szpital), ("komenda", ob_komenda), ("ratusz", ob_ratusz),
-               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", dworzec), ("stadion", ob_stadion), ("kasa", ob_kasa), ("gazeta", ob_gazeta), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
+               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", dworzec), ("stadion", ob_stadion), ("kasa", ob_kasa), ("gazeta", ob_gazeta), ("katedra", ob_katedra), ("ewang", ob_ewang), *[(f"rynv{k}", ob_ryn("v", k, 3)) for k in range(6)], *[(f"rynh{k}", ob_ryn("h", k + 1, 3)) for k in range(3)], ("staromiejska", ob_ryn("h", 3, 5, "RESTAURACJA STAROMIEJSKA")), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
     JOBS["ob_" + _n] = (bez_dodatkow(_f), "ob", None)
 for _o in ("h", "v"):
     for _s in range(4):

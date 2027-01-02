@@ -9,7 +9,7 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 | 1 | Hala Urania | zrobione, zatwierdzone |
 | 2 | Stadion i otoczenie | zrobione, do zatwierdzenia |
 | 3 | Targ Rybny i Wysoka Brama | zrobione, do zatwierdzenia |
-| 4 | Stary ratusz i rynek | |
+| 4 | Stary ratusz i rynek | zrobione, do zatwierdzenia |
 | 5 | Zamek i park Podzamcze | |
 | 6 | Dworzec Główny i PKS | |
 | 7 | Plac Dunikowskiego („szubienice”) i planetarium | |
@@ -56,6 +56,13 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 ## 4. Stary ratusz i rynek
 - [P] Ratusz odbudowany 1946-1949 bez wieży, pod tynkiem; wieżyczka i gotycka elewacja dopiero z 2003: **wieżyczka do usunięcia z gry**.
 - [P] Kamienice z lat 50. ze sgraffito.
+- [P] Ratusz ma cztery skrzydła wokół podwórka, ok. 25 x 35 m, dwie kondygnacje (plan miasta); od 1952 biblioteka.
+- [P] Kamienice w podcieniach po wschodniej stronie, wśród nich Dom Burmistrza (nr 11) z ostrymi łukami; z tej strony gra pokazuje tylko tyły. Restauracja Staromiejska (nr 4/6) działa od 1958. Po zachodniej stronie Kołłątaja rząd kamieniczek z XVIII w. (pl.wikipedia.org).
+- [Na życzenie autora] Układ całej starówki sprawdzony z planem miasta: `starowka.py` układa domy w zwarte pierzeje z prawdziwych obrysów (wcześniej były dziury, brakowało m.in. rzędu między Kołłątaja a Podwalem); ulica obiega rynek z czterech stron.
+- [P] Kościół św. Jakuba ok. 25 x 59 m, dłuższą osią wzdłuż ul. Długosza (wcześniej obrócony o 90 stopni); kościół ewangelicki przy Zamkowej.
+- [P] Południowe skrzydło ratusza: gładki dach dwuspadowy z murkami szczytowymi, okienka w szczycie, kamienny portal; przy rynku kamienice ze schodkowym szczytem i podcieniami (od zachodu) oraz z falistym szczytem (zdjęcia i opis: medievalheritage.eu).
+- [Z] Kolor tynku i okna ratusza sprzed 2003; podcienia na pierzei północnej, kolory, szczyty i wzory sgraffita; nawierzchnia rynku, parasole, ławki, donice; wygląd obu kościołów i to, że wieże stoją od południa.
+- Nie ma: fontanny i sceny z późniejszego remontu rynku. Zamek stoi jeszcze po staremu (miejsce 5).
 
 ## 5. Zamek
 - [P] Sucha fosa (od 1845), grobla zamiast mostu, w części fosy amfiteatr, na dziedzińcu studnia i „baba pruska”; w parku Podzamcze rzeźba „Łyna” Wachowskiego (1957).
