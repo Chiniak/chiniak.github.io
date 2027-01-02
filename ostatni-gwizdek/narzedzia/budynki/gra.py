@@ -383,6 +383,46 @@ JOBS["blok_h1"] = (blok("h", 5, mural=True), "lot", "h")
 JOBS["blok_v0"] = (blok("v", 9), "lot", "v")
 JOBS["blok_v1"] = (blok("v", 12), "lot", "v")
 JOBS["blok_w"] = (blok("h", 11, floors=11), "lot", "h")   # wiezowiec, 10 pieter
+JOBS["blok_wv"] = (blok("v", 14, floors=11), "lot", "v")
+JOBS["blok_h2"] = (blok("h", 21), "lot", "h")
+
+
+def pawilon(orient, seed, L=LW):      # osiedlowy pawilon handlowy: parterowy, plaski dach z okapem, witryny na calej dlugosci
+    def f(sc):
+        rng = np.random.default_rng(seed); D = 8.6; h = 4.1; PP = T.PPM
+        def sciana(l, witr):
+            W, H = int(l * PP), int(h * PP); im = Image.new("RGB", (W, H), (158, 154, 144)); d = ImageDraw.Draw(im)
+            for x in np.arange(0, l, 1.2): d.line([(x * PP, 0), (x * PP, H)], fill=(132, 128, 120), width=2)
+            d.rectangle([0, H - .45 * PP, W, H], fill=(104, 98, 90))
+            if witr:
+                n = int(l // 3.2); w = l / n; dr = {1, n - 2} if n > 4 else {n // 2}
+                for i in range(n):
+                    x0, x1 = (i * w + .16) * PP, ((i + 1) * w - .16) * PP; y0, y1 = H - 3.0 * PP, H - (.04 if i in dr else .5) * PP
+                    d.rectangle([x0 - 4, y0 - 4, x1 + 4, y1], fill=(74, 78, 82)); T.glass(d, (x0, y0, x1, y1), rng, "shop" if rng.random() < .8 or n < 5 else False)
+                    if i in dr:
+                        for q in (.34, .66): d.line([(x0 + (x1 - x0) * q, y0), (x0 + (x1 - x0) * q, y1)], fill=(70, 74, 78), width=6)
+                        d.line([(x0, y0 + .7 * PP), (x1, y0 + .7 * PP)], fill=(70, 74, 78), width=5)
+                    else:
+                        for _ in range(9): q = rng.uniform(x0 + 3, x1 - 12); e = rng.uniform(.25, .9) * PP; d.rectangle([q, y1 - e, q + rng.uniform(7, 15), y1 - 2], fill=tuple(int(v) for v in rng.uniform(60, 190, 3)))
+                        d.line([((x0 + x1) / 2, y0), ((x0 + x1) / 2, y1)], fill=(70, 74, 78), width=4)
+            else:
+                for i in range(int(l // 2.9)): x = (1.2 + i * 2.9) * PP; d.rectangle([x, H - 2.9 * PP, x + 1.1 * PP, H - 2.1 * PP], fill=(38, 44, 52), outline=(90, 90, 88), width=3)
+            return sc.texture(T.weather(im, rng, dirt=.35))
+        G.wall(sc, (L, D), (0, D), 0, h, sciana(L, True)); G.wall(sc, (0, 0), (L, 0), 0, h, sciana(L, False))
+        G.wall(sc, (L, 0), (L, D), 0, h, sciana(D, False)); G.wall(sc, (0, D), (0, 0), 0, h, sciana(D, False))
+        tar = sc.texture(T.roof_tar(rng), wrap=True, key="tarp"); kol = B.solid(sc, [(58, 84, 112), (122, 54, 48), (62, 96, 78)][seed % 3]); be = B.solid(sc, (140, 138, 132)); ce = B.solid(sc, (84, 86, 90))
+        G.box(sc, -.25, -.2, h, L + .25, D + .85, h + .75, {"n": kol, "e": kol, "s": kol, "w": kol, "t": be}); G.box(sc, .15, .2, h + .75, L - .15, D + .45, h + .78, tar, tile=6)
+        for k in range(3 if L > 15 else 1): x = L * (.2 + .28 * k); G.box(sc, x, 2.4, h + .75, x + 1.1, 3.5, h + 1.5, ce); G.box(sc, x + 1.6, 5.2, h + .75, x + 2.0, 5.6, h + 1.3, be)
+        G.box(sc, .2, D, 0, L - .2, D + .9, .16, be)
+        if orient == "v":
+            sc.V = [[(q[1], L - q[0], q[2]) for q in v] for v in sc.V]; sc.HINT = [(n[1], -n[0], n[2]) if n is not None else None for n in sc.HINT]
+        return {"sign": ["s" if orient == "h" else "e", .6 * GPM, (L - .6) * GPM, zpx(h + .06), zpx(h + .7)], "glass": ["s" if orient == "h" else "e", .5 * GPM, (L - .5) * GPM, zpx(.5), zpx(3.0)]}
+    return f
+
+
+for _o in "hv":
+    for _s in (0, 1): JOBS[f"paw_{_o}{_s}"] = (pawilon(_o, 31 + _s + 2 * (_o == "v")), "lot", _o)
+    JOBS[f"pawm_{_o}"] = (pawilon(_o, 35 + (_o == "v"), 12.8), "lot", _o)
 JOBS["station"] = (station, "station", None)
 JOBS["stadium"] = (stadium, "stadium", None)
 
@@ -1483,7 +1523,7 @@ def run(name):
         img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=0.8,
                      sun=(-0.3, 0.4, 1.0), sun_col=(0.78, 0.80, 0.82), sky_col=(0.26, 0.29, 0.38), info=info)
     else:
-        img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=ZS, info=info, **(BLOK_NIGHT if name.startswith(("blok", "ob_")) else NIGHT))
+        img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=ZS, info=info, **(BLOK_NIGHT if name.startswith(("blok", "paw", "ob_")) else NIGHT))
     img = grade(img, sat=0.9, contrast=1.05, warm=(1.0, 1.0, 1.0))
     a = np.asarray(img.getchannel("A"))
     ys, xs = np.nonzero(a > 6)

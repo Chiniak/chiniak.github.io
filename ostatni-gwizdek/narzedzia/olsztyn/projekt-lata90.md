@@ -12,8 +12,8 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 | 4 | Stary ratusz i rynek | zrobione, do zatwierdzenia |
 | 5 | Zamek, amfiteatr i park Podzamcze | zamek z amfiteatrem zrobiony i zatwierdzony |
 | 6 | Dworzec Główny i PKS | zrobione, zatwierdzone |
-| 7 | Plac Dunikowskiego („szubienice”) i planetarium | zrobione, do zatwierdzenia |
-| 8 | Osiedla bloków: podwórka, place zabaw, parkingi | |
+| 7 | Plac Dunikowskiego („szubienice”) i planetarium | zrobione |
+| 8 | Osiedla bloków: podwórka, place zabaw, parkingi | zrobione, do zatwierdzenia |
 | 9 | Podwórka kamienic i garaże | |
 
 ## 1. Hala Urania
@@ -90,3 +90,12 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 - [P] Położenie i kierunek jak na mapie i zdjęciach: po południowej stronie alei, wejście, schody i plac od zachodu, aleja po lewej ręce wchodzącego. Front, napis i mozaika są więc odwrócone od kamery; widać dach z kopułą, atrium i skrzydła od południa i wschodu. Szerokie schody schodzą z wejścia na plac wprost na trzy maszty (ustawienie masztów na osi: na życzenie).
 - [Z] Skrzydła uproszczone, okna od wschodu i rozmieszczenie ławek uzupełnione. Centaurus i Aura pominięte (późniejsze).
 - Źródła: pl.wikipedia.org (Pomnik Wyzwolenia Ziemi Warmińsko-Mazurskiej, Planetarium w Olsztynie), dzieje.pl, oko.press, spidersweb.pl, olsztyn.ap.gov.pl.
+
+## 8. Osiedla bloków
+
+- Dane: `osiedla.py` (uruchamiać po `generuj.py`) zapisuje w `OSIEDLA` prawdziwe podjazdy, chodniki, parkingi, place zabaw i boiska w promieniu ok. 40 m od bloków. Resztę układa `podworka()` w index.html, z tym samym wynikiem przy każdym uruchomieniu.
+- Wieżowce stoją tam, gdzie mapa podaje co najmniej 8 pięter (97 działek, najwięcej na Kormoranie); sprite'y `blok_w`, `blok_wv`.
+- Małe niskie budynki między blokami i sklepy na osiedlach to pawilony (`paw_*`, `pawm_*`), nie kamienice.
+- Przed blokiem: opaska z płyt, dojście z każdej klatki, ławka, trzepak, suszarka z praniem, gazon. Przy podjazdach zatoki z trylinki i śmietniki za murkiem. Place zabaw: piaskownica, huśtawka, drabinki albo rakieta.
+- Zmyślone (brak danych z epoki): dokładne miejsca zatok, trzepaków, śmietników i części placów zabaw. Mapa jest dzisiejsza, więc mogą się trafić bloki i podjazdy młodsze niż lata 90.
+- Źródło o Kormoranie: https://pl.wikipedia.org/wiki/Osiedle_Kormoran
