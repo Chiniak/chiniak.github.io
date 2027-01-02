@@ -10,7 +10,7 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 | 2 | Stadion i otoczenie | zrobione, do zatwierdzenia |
 | 3 | Targ Rybny i Wysoka Brama | zrobione, do zatwierdzenia |
 | 4 | Stary ratusz i rynek | zrobione, do zatwierdzenia |
-| 5 | Zamek i park Podzamcze | |
+| 5 | Zamek, amfiteatr i park Podzamcze | zamek z amfiteatrem zrobiony i zatwierdzony |
 | 6 | Dworzec Główny i PKS | |
 | 7 | Plac Dunikowskiego („szubienice”) i planetarium | |
 | 8 | Osiedla bloków: podwórka, place zabaw, parkingi | |
@@ -66,6 +66,11 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 
 ## 5. Zamek
 - [P] Sucha fosa (od 1845), grobla zamiast mostu, w części fosy amfiteatr, na dziedzińcu studnia i „baba pruska”; w parku Podzamcze rzeźba „Łyna” Wachowskiego (1957).
+- [P] Rzut 54 × 58 m: skrzydło północne z krużgankiem i gładkim szczytem, skrzydło południowe z czarną drewnianą hurdycją, schodkowym szczytem i oknem kaplicy w białej ramie, baszta na kwadratowej podstawie z dwoma jasnymi pasami i stożkowym hełmem (1926), otynkowane skrzydło z 1758 z bramą od miasta; zewnętrzny mur z okrągłą basteją (plan miasta, pl.wikipedia.org, rzuty i zdjęcia: medievalheritage.eu).
+- [P] Długi ceglany budynek z murem pruskim w szczycie i jasny domek na ceglanym podmurowaniu po południowej stronie ul. Zamkowej.
+- [Na życzenie autora] Zamek styka się z Łyną (mur i basteja nad samą wodą, alejka nad rzeką tu przerwana) i z amfiteatrem (wspólny mur). Scena amfiteatru ma dach.
+- [Z] Kolor tynku skrzydła od miasta, liczba okien; w amfiteatrze liczba rzędów, drewniane ławki, scena z desek, wygląd jej dachu (blacha na stalowych słupach); mur od północy w całości (dziś są fragmenty); drzewa, latarnie i ławki.
+- Bez: aleje Gelsenkirchen i Châteauroux w dzisiejszej postaci, ławeczka Kopernika (późniejsze).
 
 ## 6. Dworzec i PKS
 - [P] Otwarty w 1971 (Z. Kłopocki): hala PKP (ok. 1000 m2) i mniejsza PKS połączone poczekalnią, antresola z barem WARS, aluminiowa stolarka, biurowiec z 1973. Po 1989 kolorowe reklamy i stoiska.
