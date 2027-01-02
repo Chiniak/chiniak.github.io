@@ -1340,7 +1340,7 @@ def ob_szubienice(sc):      # pomnik X. Dunikowskiego z 1954 r.: dwa granitowe p
 
 
 def ob_planetarium(sc):     # Planetarium Lotow Kosmicznych (1973) i BWA: wg zdjec z lat 70. z Archiwum Panstwowego w Olsztynie; wejscie, schody i plac od zachodu, skrzydla BWA od wschodu i poludnia.
-    # Modelowane frontem ku +x, na koncu odbijane do prawdziwego polozenia (x -> 61,2 - x) i podnoszone o 1,5 m (schody przed wejsciem)
+    # Modelowane frontem ku +x, na koncu odbijane do prawdziwego polozenia (x -> 54,8 - x) i podnoszone o Hb (schody przed wejsciem rysuje plan miasta)
     rng = np.random.default_rng(73); bet = (206, 203, 194); be = sc.texture(T.weather(Image.new("RGB", (200, 200), bet), rng, dirt=.4), wrap=True, key="beton-j"); dk = B.solid(sc, (46, 44, 43)); gz = B.solid(sc, (152, 149, 141))
     pa = sc.texture(T.weather(Image.new("RGB", (200, 200), (112, 111, 108)), rng, dirt=0, streaks=False), wrap=True, key="zwir-d"); blacha = B.solid(sc, (134, 136, 138)); sch = B.solid(sc, (162, 159, 151))
     im = Image.new("RGB", (300, 300), (150, 140, 122)); d = ImageDraw.Draw(im)                                              # parter z kamiennych plytek
@@ -1360,17 +1360,17 @@ def ob_planetarium(sc):     # Planetarium Lotow Kosmicznych (1973) i BWA: wg zdj
         return _scianka(sc, L, h, bet, r)
     # wzgorze: nasyp pod skrzydlami, opada na poludnie i wschod, plotek z kamienia u dolu
     zi = sc.texture(T.weather(Image.new("RGB", (256, 256), (50, 64, 36)), rng, dirt=0, streaks=False), wrap=True, key="skarpa-g"); pl = sc.texture(T.weather(Image.new("RGB", (256, 256), (136, 132, 122)), rng, dirt=0, streaks=False), wrap=True, key="plyty-d"); hz = 3.3
-    _pokr(sc, zi, (-6, 0, 61.2, 70.4, -1.47)); ty = 31.0; gx, gy, dx, dy = 44.6, 63.6, 50.4, 69.6
+    Hb = 3.6; _pokr(sc, zi, (-6, 0, 54.8, 70.4, .03 - Hb)); nz = -2.7; ty = 31.0; gx, gy, dx, dy = 44.6, 63.6, 50.4, 69.6
     G.poly(sc, [(0, ty, hz), (gx, ty, hz), (gx, gy, hz), (0, gy, hz)], pl, (1, 0, 0), (0, 1, 0), 4, hint=(0, 0, 1))
-    G.poly(sc, [(0, gy, hz), (gx, gy, hz), (dx, dy, .5), (0, dy, .5)], zi, (1, 0, 0), (0, 1, 0), 6, hint=(0, .4, 1)); G.poly(sc, [(gx, ty, hz), (dx, ty, .5), (dx, dy, .5), (gx, gy, hz)], zi, (0, 1, 0), (1, 0, 0), 6, hint=(.4, 0, 1))
-    km = sc.texture(_kamienie(rng), wrap=True, key="mur-k"); G.box(sc, -5.6, dy, -1.5, dx + .6, dy + .6, .85, km, tile=3); G.box(sc, dx, ty + 1, -1.5, dx + .6, dy + .6, .85, km, tile=3); G.box(sc, -6, .6, -1.5, -5.4, dy + .6, .85, km, tile=3)
-    G.poly(sc, [(0, .8, hz), (0, gy, hz), (-5.4, dy, .5), (-5.4, .8, .5)], zi, (0, 1, 0), (1, 0, 0), 6, hint=(-.4, 0, 1)); G.poly(sc, [(0, gy, hz), (0, dy, .5), (-5.4, dy, .5)], zi, (1, 0, 0), (0, 1, 0), 6, hint=(0, .4, 1)); G.poly(sc, [(0, .8, hz), (19, .8, hz), (19, 33, hz), (0, 33, hz)], pl, (1, 0, 0), (0, 1, 0), 4, hint=(0, 0, 1))
+    G.poly(sc, [(0, gy, hz), (gx, gy, hz), (dx, dy, nz), (0, dy, nz)], zi, (1, 0, 0), (0, 1, 0), 6, hint=(0, .4, 1)); G.poly(sc, [(gx, ty, hz), (dx, ty, nz), (dx, dy, nz), (gx, gy, hz)], zi, (0, 1, 0), (1, 0, 0), 6, hint=(.4, 0, 1))
+    km = sc.texture(_kamienie(rng), wrap=True, key="mur-k"); G.box(sc, -5.6, dy, -Hb, dx + .6, dy + .6, nz + .35, km, tile=3); G.box(sc, dx, ty + 1, -Hb, dx + .6, dy + .6, nz + .35, km, tile=3); G.box(sc, -6, .6, -Hb, -5.4, dy + .6, nz + .35, km, tile=3)
+    G.poly(sc, [(0, .8, hz), (0, gy, hz), (-5.4, dy, nz), (-5.4, .8, nz)], zi, (0, 1, 0), (1, 0, 0), 6, hint=(-.4, 0, 1)); G.poly(sc, [(0, gy, hz), (0, dy, nz), (-5.4, dy, nz)], zi, (1, 0, 0), (0, 1, 0), 6, hint=(0, .4, 1)); G.poly(sc, [(0, .8, hz), (19, .8, hz), (19, 33, hz), (0, 33, hz)], pl, (1, 0, 0), (0, 1, 0), 4, hint=(0, 0, 1))
     gl = [B.solid(sc, c) for c in ((158, 153, 142), (138, 133, 124), (174, 168, 155))]; kz = [B.solid(sc, c) for c in ((44, 66, 40), (54, 78, 46), (70, 84, 42), (92, 78, 38))]
     for k in range(190):                                   # glazy i krzewinki na skarpie
         if k > 120: y, t = rng.uniform(2, 68), rng.uniform(.08, .95); x = -5.4 * t
         elif k % 3: x, t = rng.uniform(1, 47), rng.uniform(.08, .95); y = gy + t * (dy - gy)
         else: y, t = rng.uniform(ty + 2, 66), rng.uniform(.08, .95); x = gx + t * (dx - gx)
-        z = hz - t * (hz - .5); r = rng.uniform(.25, .6)
+        z = hz - t * (hz - nz); r = rng.uniform(.25, .6)
         if rng.random() < .5: G.pyramid(sc, x, y, z - .1, r, r * 1.0, gl[rng.integers(3)], n=6, rot=rng.uniform(0, 3))
         else: G.cylinder(sc, x, y, r * 1.15, z - .2, z + r * .8, kz[rng.integers(4)], kz[rng.integers(4)], n=7); G.pyramid(sc, x, y, z + r * .8, r * 1.15, r * .6, kz[rng.integers(4)], n=7)
     # korpus: cofniety parter z kamienia, nad nim wysunieta plyta, zaluzje i plaski dach
@@ -1381,9 +1381,7 @@ def ob_planetarium(sc):     # Planetarium Lotow Kosmicznych (1973) i BWA: wg zdj
         for k in (1, 2, 3): q(a + .72 + 1.38 * k, .3, a + .76 + 1.38 * k, 2.1, (70, 66, 60))
         f = T.font(T.FONT_B, 1.0 * PPM)
         for s, x in (("BWA", a - 4.6), ("PLANETARIUM", a + 7.2)): d.text((x * PPM + 2, .95 * PPM + 4), s, font=f, fill=(60, 54, 46)); d.text((x * PPM, .95 * PPM), s, font=f, fill=(230, 196, 138))
-    G.box(sc, X0, Y0 + 1, -1.5, X1, Y1 + 4, 0, ka, tile=5); G.box(sc, X1 - 1, 5.4, -1.5, X1 + 2.2, 21.4, 0, sch)
-    for k in range(9): G.box(sc, X1 + 2.2 + .42 * k, 5.4, -1.5, X1 + 2.62 + .42 * k, 21.4, -.16 * (k + 1), sch)
-    for y in (4.7, 21.4): G.box(sc, X1, y, -1.5, X1 + 6.2, y + .7, .1, be, tile=5)
+    G.box(sc, X0, Y0 + 1, -Hb, X1, Y1 + 4, 0, ka, tile=5); G.box(sc, X1 - 1, 4.9, -Hb, 54.8, 22.0, 0, sch)
     L = Y1 - Y0; im = Image.new("RGB", (int(L * PPM), int(4.1 * PPM))); d = ImageDraw.Draw(im)
     for j in range(0, im.size[1], 25):
         for i in range(-50, im.size[0], 50): k = int(rng.integers(-16, 17)); o = (j // 25 % 2) * 25; d.rectangle([i + o, j, i + o + 50, j + 25], fill=(146 + k, 136 + k, 118 + k), outline=(98, 91, 79), width=2)
@@ -1396,8 +1394,8 @@ def ob_planetarium(sc):     # Planetarium Lotow Kosmicznych (1973) i BWA: wg zdj
     for y in (25.3, 28.2, 31.0): G.box(sc, X1 - .7, y - .1, hz1, X1 - .5, y + .1, hz2, dk)
     G.box(sc, X0 - .2, Y0 - .2, hz2, X1 + .15, Y1 + .3, hd, {"n": be, "e": be, "s": be, "w": be, "t": None}, tile=5); G.box(sc, X1 - .1, Y0 - .3, hd - .1, X1 + .25, Y1 + .4, hd + .08, dk); _pokr(sc, pa, (X0 - .2, Y0 - .2, X1 + .1, Y1 + .3, hd)); G.box(sc, X0, Y1 + .2, hd - .1, X1 + .25, Y1 + .4, hd + .08, dk)
     for x, y, w in ((21, 4, 1.2), (22, 27, 1.6), (46, 27, .9), (26, 28, .7), (47, 3, .7), (21, 20, .8)): G.box(sc, x, y, hd, x + w, y + w * .8, hd + .8, blacha)
-    for i in range(9): G.box(sc, X1 - 3.2, Y1 + .1 + .42 * i, 3.1 - .28 * i, X1 - .9, Y1 + .52 + .42 * i, 4.6 - .3 * i, sch)    # schodki z tarasu na skarpe
-    G.box(sc, X1 - .9, Y1, 1.6, X1 - .7, Y1 + 4, 4.1, be, tile=5)
+    for i in range(9): G.box(sc, X1 - 3.2, Y1 + .1 + .42 * i, -Hb, X1 - .9, Y1 + .52 + .42 * i, 4.6 - .3 * i, sch)    # schodki z tarasu na skarpe
+    G.box(sc, X1 - .9, Y1, -Hb, X1 - .7, Y1 + 4, 4.1, be, tile=5)
     # kopula 15 m z plaskich plyt na zebrach
     cx, cy, R, n, m = 35.5, 12.6, 7.9, 18, 6; zs = hd - .2
     sz = [sc.texture(T.weather(Image.new("RGB", (160, 160), c), rng, dirt=.3)) for c in ((190, 190, 186), (178, 179, 177), (200, 199, 193), (170, 171, 170))]; zb = B.solid(sc, (116, 116, 115))
@@ -1434,10 +1432,10 @@ def ob_planetarium(sc):     # Planetarium Lotow Kosmicznych (1973) i BWA: wg zdj
     for x, y, s in ((31.3, 34.6, 1.0), (18.2, 35, .6)):       # srebrny swierk i krzewy w atrium
         for k in range(5): G.pyramid(sc, x, y, hz + .6 + 1.5 * s * k, (2.1 - .36 * k) * s, 2.3 * s, B.solid(sc, [(70, 92, 92), (62, 84, 86)][k % 2]), n=9, rot=.3 * k)
     for k in range(16): x, y = (rng.uniform(17, 33), rng.uniform(33, 35.4)) if k % 2 else (rng.uniform(30.5, 33.2), rng.uniform(35, 47)); r = rng.uniform(.45, .85); G.cylinder(sc, x, y, r, hz, hz + r * .9, kz[k % 4], None, n=7); G.pyramid(sc, x, y, hz + r * .9, r, r * .7, kz[(k + 1) % 4], n=7)
-    for k in range(40): x, y, q = rng.uniform(52.5, 60), rng.uniform(33, 69), rng.uniform(.4, 1.0); G.cylinder(sc, x, y, q, -1.5, -1.5 + q * .6, kz[k % 4], None, n=7); G.pyramid(sc, x, y, -1.5 + q * .6, q, q * .7, kz[(k + 1) % 4], n=7)
-    _pokr(sc, _granit(sc, rng, (88, 86, 81), "plyty-c", 1.2, .6), (51, .5, 61.2, 30, -1.45))
-    f = lambda v: np.array([61.2 - v[0], v[1], v[2] + 1.5]); sc.V = [[f(q[0]), f(q[2]), f(q[1])] for q in sc.V]; sc.UV = [[u[0], u[2], u[1]] for u in sc.UV]; sc.HINT = [(-h[0], h[1], h[2]) for h in sc.HINT]
-    return {"tiles": [21, 22]}
+    for k in range(16): x, y, q = rng.uniform(51.8, 54), rng.uniform(33, 69), rng.uniform(.4, .9); G.cylinder(sc, x, y, q, -Hb, -Hb + q * .6, kz[k % 4], None, n=7); G.pyramid(sc, x, y, -Hb + q * .6, q, q * .7, kz[(k + 1) % 4], n=7)
+    _pokr(sc, _granit(sc, rng, (88, 86, 81), "plyty-c", 1.2, .6), (51, .5, 54.8, 30, .05 - Hb))
+    f = lambda v: np.array([54.8 - v[0], v[1], v[2] + Hb]); sc.V = [[f(q[0]), f(q[2]), f(q[1])] for q in sc.V]; sc.UV = [[u[0], u[2], u[1]] for u in sc.UV]; sc.HINT = [(-h[0], h[1], h[2]) for h in sc.HINT]
+    return {"tiles": [19, 22]}
 
 
 def ob_murp(sc):            # niski murek z granitowych plyt miedzy placem Dunikowskiego a aleja, za nim jalowce
