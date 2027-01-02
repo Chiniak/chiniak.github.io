@@ -478,7 +478,44 @@ def ob_brama(sc):           # Wysoka Brama: przejazd na osi N-S, blendy, schodko
     rt = sc.texture(T.roof_tiles(rng), wrap=True, key="dach")
     G.gable_roof(sc, 0, .8, W, D - .8, H, 6, rt, b, axis="y", ov=0)
     for y in (0, D - .8): _schodki(sc, 0, W, y, y + .8, H, 7, b, 5)
-    return {"tiles": [4, 3]}
+    X2, Y0, Y1, h = 18.6, .8, 8.2, 13.6        # nizsza przybudowka od wschodu, cztery kondygnacje, dach prostopadly do bramy
+    for k, (p, q) in B.faces_of(W, Y0, X2, Y1).items():
+        if k == "w": continue
+        L = float(np.hypot(q[0] - p[0], q[1] - p[1]))
+        G.wall(sc, p, q, 0, h, sc.texture(_cegla(L, h, rng, [(x, y, .8, 1.6) for y in (1.4, 4.6, 7.8, 10.8) for x in np.arange(1.3, L - .6, 2.0)], ostre=False)))
+    G.gable_roof(sc, W, Y0, X2, Y1, h, 4.6, rt, b, axis="x", ov=.1)
+    return {"tiles": [6, 3]}
+
+
+def ob_gazeta(sc):          # Dom "Gazety Olsztynskiej": czerwona cegla, odbudowany w 1989
+    rng = np.random.default_rng(61); W, D, H = 18.6, 12.2, 9.4; jas = (196, 178, 146)
+    def sciana(L, n, drzwi=False):
+        im = _cegla(L, H, rng); d = ImageDraw.Draw(im); px = lambda v: v * PPM
+        for y0 in (.0, 4.7, H - .55): d.rectangle([0, px(H - y0 - .42), px(L), px(H - y0)], fill=(112, 48, 36)); d.line([0, px(H - y0 - .42), px(L), px(H - y0 - .42)], fill=(190, 104, 76), width=3)
+        for x in np.arange(.3, L - .2, .62): d.rectangle([px(x), px(.98), px(x + .3), px(1.35)], fill=(108, 46, 34))       # zabki pod gzymsem
+        for f, y in enumerate((1.3, 5.7)):
+            for i in range(n):
+                x = L * (i + .5) / n; a, h = .62, 2.1
+                if drzwi and f == 0 and i == n // 2:
+                    d.rectangle([px(x - .95), px(H - 3.5), px(x + .95), px(H)], fill=jas); d.rectangle([px(x - .7), px(H - 3.2), px(x + .7), px(H)], fill=(70, 42, 28)); d.rectangle([px(x - .55), px(H - 3.0), px(x + .55), px(H - 2.3)], fill=(255, 214, 120)); d.line([px(x), px(H - 2.3), px(x), px(H)], fill=(30, 18, 14), width=3); continue
+                c = (255, 214, 120) if rng.random() < .4 else (34, 38, 50)
+                d.pieslice([px(x - a - .22), px(H - y - h - .62), px(x + a + .22), px(H - y - h + .5)], 180, 360, fill=(104, 42, 32))
+                d.rectangle([px(x - a), px(H - y - h), px(x + a), px(H - y)], fill=c, outline=(224, 216, 198), width=5)
+                d.line([px(x), px(H - y - h), px(x), px(H - y)], fill=(224, 216, 198), width=3); d.line([px(x - a), px(H - y - h * .66), px(x + a), px(H - y - h * .66)], fill=(224, 216, 198), width=3)
+                d.rectangle([px(x - a - .12), px(H - y), px(x + a + .12), px(H - y + .16)], fill=jas)
+        return sc.texture(im)
+    for k, (p, q) in B.faces_of(0, 0, W, D).items():
+        G.wall(sc, p, q, 0, H, sciana(float(np.hypot(q[0] - p[0], q[1] - p[1])), 7 if k in ("s", "n") else 4, k == "s"))
+    b = sc.texture(T.brick_wall(160, 160, rng, base=(150, 60, 42)), wrap=True, key="gazeta"); rt = sc.texture(T.roof_tiles(rng), wrap=True, key="dach")
+    G.gable_roof(sc, 0, 0, W, D, H, 6.4, rt, b, axis="x", ov=.3)
+    for x in (W * .22, W * .78):                         # lukarny od strony placu
+        G.box(sc, x - 1.0, D - 3.6, H + .8, x + 1.0, D - .9, H + 3.0, b); G.gable_roof(sc, x - 1.0, D - 4.6, x + 1.0, D - .9, H + 3.0, 1.1, rt, b, axis="y", ov=.1)
+        G.box(sc, x - .5, D - .92, H + 1.2, x + .5, D - .86, H + 2.6, sc.texture(Image.new("RGB", (8, 8), (255, 214, 120))))
+    c = W / 2; G.box(sc, c - 2.6, D - .7, H, c + 2.6, D, H + 2.6, b); _schodki(sc, c - 2.6, c + 2.6, D - .7, D, H + 2.6, 2.6, b, 4)       # szczyt nad wejsciem
+    G.box(sc, c - .6, D - .04, H + 1.0, c + .6, D + .03, H + 2.9, sc.texture(Image.new("RGB", (8, 8), (40, 44, 56))))
+    for x in (3.0, W - 3.0): G.box(sc, x - .5, D / 2 - .5, H + 4, x + .5, D / 2 + .5, H + 8.2, b)
+    G.box(sc, c - 1.5, D, 0, c + 1.5, D + .55, .32, B.solid(sc, (120, 116, 108)))
+    return {"tiles": [6, 4]}
 
 
 def ob_zamek(sc):           # zamek kapituly: dwa skrzydla, mur i okragla baszta na kwadratowej podstawie
@@ -721,7 +758,7 @@ def bez_dodatkow(f):        # bez graffiti i bez ladowiska na dachu szpitala
 
 
 for _n, _f in (("kosciol", ob_kosciol), ("szpital", ob_szpital), ("komenda", ob_komenda), ("ratusz", ob_ratusz),
-               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", dworzec), ("stadion", ob_stadion), ("kasa", ob_kasa), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
+               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", dworzec), ("stadion", ob_stadion), ("kasa", ob_kasa), ("gazeta", ob_gazeta), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
     JOBS["ob_" + _n] = (bez_dodatkow(_f), "ob", None)
 for _o in ("h", "v"):
     for _s in range(4):

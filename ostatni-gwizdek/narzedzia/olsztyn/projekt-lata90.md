@@ -8,7 +8,7 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 |---|---|---|
 | 1 | Hala Urania | zrobione, zatwierdzone |
 | 2 | Stadion i otoczenie | zrobione, do zatwierdzenia |
-| 3 | Targ Rybny i Wysoka Brama | |
+| 3 | Targ Rybny i Wysoka Brama | zrobione, do zatwierdzenia |
 | 4 | Stary ratusz i rynek | |
 | 5 | Zamek i park Podzamcze | |
 | 6 | Dworzec Główny i PKS | |
@@ -47,6 +47,10 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 - [P] Od lat 60. betonowy plac z latarniami i ławkami, pl. gen. Świerczewskiego do ok. 1990; pierzeja zachodnia z lat 2001-2003. Daty pierzei wschodniej źródła podają różnie (pierwsza połowa lat 90. albo 2002).
 - [P] Dom „Gazety Olsztyńskiej” z czerwonej cegły, odbudowany w 1989.
 - [P] Brama bez mozaiki (2003) i bez odsłoniętych fundamentów (2012). Na pl. Jedności Słowiańskiej rzeźby kobiet i popiersie M. Lengowskiego.
+- W grze: `ob_gazeta` i przybudówka w `ob_brama` (`budynki/gra.py`), rekwizyty `kobieta` i `popiersie`, place w planie `MIASTA.olsztyn`.
+- [P] Na miejscu rozebranego pomnika („iglicy”) rzeźby kobiet i popiersie M. Lengowskiego na skwerze po zachodniej stronie placu; od wschodu do bramy przylega niższa, czterokondygnacyjna przybudówka (pl.wikipedia.org, plan miasta).
+- [Z] Pierzeja wschodnia zostaje (źródła: pierwsza połowa lat 90. albo 2002); trawnik w miejscu pierzei zachodniej; wygląd Domu „Gazety” poza czerwoną cegłą (dwie kondygnacje, dwuspadowy dach, szczyt nad wejściem), wygląd i ustawienie rzeźb, ławek, lamp, donic i drzew.
+- Nie ma: zaułka przez plac (powstał z nową zabudową), torowiska tramwaju z 2015, wzorów ryb w bruku z remontu placu.
 
 ## 4. Stary ratusz i rynek
 - [P] Ratusz odbudowany 1946-1949 bez wieży, pod tynkiem; wieżyczka i gotycka elewacja dopiero z 2003: **wieżyczka do usunięcia z gry**.
