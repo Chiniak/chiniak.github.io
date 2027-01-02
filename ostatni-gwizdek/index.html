@@ -1449,9 +1449,9 @@ function solid(g,rot,pj,bot,top,paint){
 }
 const kc=(col,k)=>shade(col,k-1);
 /* ---------- auta 3D: siatka z bufora głębi, detale malowane per piksel we współrzędnych auta ----------
-   x = przód, y = prawa strona, z = góra; 10 jednostek = 1 m. Kolor nadwozia nakładany na końcu, więc
+   x = przód, y = prawa strona, z = góra; model w decymetrach, M.sk = skala w grze. Kolor nadwozia nakładany na końcu, więc
    jeden render starcza dla wszystkich barw danego modelu. */
-const C3SS=2,C3V=(()=>{const h=[LV[0]+.577,LV[1]+.577,LV[2]+.577],m=Math.hypot(...h);return h.map(q=>q/m)})();
+const C3SS=2,C3RS=3.5,C3V=(()=>{const h=[LV[0]+.577,LV[1]+.577,LV[2]+.577],m=Math.hypot(...h);return h.map(q=>q/m)})();
 const h2=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 function szum(a,b){const i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j,p=u*u*(3-2*u),q=v*v*(3-2*v);
  return (h2(i,j)*(1-p)+h2(i+1,j)*p)*(1-q)+(h2(i,j+1)*(1-p)+h2(i+1,j+1)*p)*q}
@@ -1473,6 +1473,14 @@ class Siatka{
   for(let i=0;i<n;i++){const a=i/n*Math.PI*2,b=(i+1)/n*Math.PI*2,na=[Math.cos(a),0,Math.sin(a)],nb=[Math.cos(b),0,Math.sin(b)];
    this.tri([cx,yo,z],P(a,yo),P(b,yo),[0,str,0],[na[0]*.3,str,na[2]*.3],[nb[0]*.3,str,nb[2]*.3],m,[0,1,1]);
    this.tri(P(a,yo),P(b,yo),P(b,yi),na,nb,nb,m,[1,1,2]);this.tri(P(a,yo),P(b,yi),P(a,yi),na,nb,na,m,[1,2,2])}}
+ kolek(cx,cy,z,r,str,m){for(let i=0;i<10;i++){const a=i/5*Math.PI,b=(i+1)/5*Math.PI,P=(t,q,w)=>[cx+r*q*Math.cos(t),cy+str*w,z+r*q*Math.sin(t)],N=(t,q)=>[Math.cos(t)*q,str,Math.sin(t)*q];
+  this.tri(P(a,0,.3),P(a,.7,.22),P(b,.7,.22),N(a,0),N(a,.6),N(b,.6),m);this.tri(P(a,.7,.22),P(a,1,0),P(b,1,0),N(a,.6),N(a,2),N(b,2),m);this.tri(P(a,.7,.22),P(b,1,0),P(b,.7,.22),N(a,.6),N(b,2),N(b,.6),m)}}
+ // reflektor zwrócony w przód; s = promień 0..1
+ lampa(x,cy,cz,r,m){const n=24,R=[[0,.3],[.5,.25],[.84,.16],[.86,.24],[1,.14],[1.04,-.5]];for(let i=0;i<n;i++)for(let k=0;k<5;k++){const P=(t,q)=>[x+R[q][1],cy+r*R[q][0]*Math.cos(t),cz+r*R[q][0]*Math.sin(t)],N=(t,q)=>{const w=q<3?R[q][0]*.45:q===5?4:1;return[1,Math.cos(t)*w,Math.sin(t)*w]},a=i/n*Math.PI*2,b=(i+1)/n*Math.PI*2;
+  this.tri(P(a,k),P(a,k+1),P(b,k+1),N(a,k),N(a,k+1),N(b,k+1),m,[R[k][0],R[k+1][0],R[k+1][0]]);if(k)this.tri(P(a,k),P(b,k+1),P(b,k),N(a,k),N(b,k+1),N(b,k),m,[R[k][0],R[k+1][0],R[k][0]])}}
+ // cienki pręt między dwoma punktami
+ pret(a,b,r,m){const d=b.map((v,i)=>v-a[i]),l=Math.hypot(...d),t=d.map(v=>v/l),u=Math.abs(t[2])<.9?[-t[1],t[0],0]:[1,0,0],lu=Math.hypot(...u),U=u.map(v=>v/lu),V=[t[1]*U[2]-t[2]*U[1],t[2]*U[0]-t[0]*U[2],t[0]*U[1]-t[1]*U[0]];
+  for(let i=0;i<4;i++){const A=i*Math.PI/2,B=A+Math.PI/2,n=q=>[0,1,2].map(k=>U[k]*Math.cos(q)+V[k]*Math.sin(q)),p=(o,q)=>o.map((v,k)=>v+n(q)[k]*r);this.tri(p(a,A),p(b,A),p(b,B),n(A),n(A),n(B),m);this.tri(p(a,A),p(b,B),p(a,B),n(A),n(B),n(B),m)}}
  // nadwozie z przekrojów; prz(x) -> punkty [y,z] prawej połowy od progu do osi dachu
  kadlub(xs,prz,m,znieksz){const R=xs.map(x=>{const h=prz(x),q=h.map(p=>[x,p[0],p[1]]);for(let i=h.length-2;i>=0;i--)q.push([x,-h[i][0],h[i][1]]);return znieksz?q.map(znieksz):q});
   const c=R[0].length,N=R.map(r=>r.map(()=>[0,0,0])),F=[];
@@ -1483,135 +1491,168 @@ class Siatka{
   for(const r of N)for(const n of r){const l=(Math.hypot(...n)||1)*sg;n[0]/=l;n[1]/=l;n[2]/=l}
   for(const t of F)this.tri(...t.map(([p,q])=>R[p][q]),...t.map(([p,q])=>N[p][q]),m,t.map(([p,q])=>s(q)))}
 }
-// G = {W,H, rgb, maska nadwozia, połysk, alfa}
-function raster3(S,ang,mat,wytnij){
- const sc=RS*C3SS,W=Math.round(VW*sc),H=Math.round(VH*sc),ca=Math.cos(ang),sa=Math.sin(ang),zb=new Float32Array(W*H).fill(-1e9),id=new Int32Array(W*H).fill(-1),B=new Float32Array(W*H*2);
- const X=p=>(p[0]*(ca-sa)-p[1]*(sa+ca)+VAX)*sc,Y=p=>((p[0]*(ca+sa)+p[1]*(ca-sa))/2-p[2]+VAY)*sc,D=p=>p[0]*(ca+sa)+p[1]*(ca-sa)+p[2];
- const T=S.T,ob=new Float32Array(4);
- for(let t=0;t<T.length;t++){const [a,b,c,,,,m,s]=T[t],ax=X(a),ay=Y(a),bx=X(b),by=Y(b),cx=X(c),cy=Y(c),ar=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);if(Math.abs(ar)<1e-6)continue;
-  const da=D(a),db=D(b),dc=D(c),x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-.5)),x1=Math.min(W-1,Math.floor(Math.max(ax,bx,cx)-.5)),y0=Math.max(0,Math.ceil(Math.min(ay,by,cy)-.5)),y1=Math.min(H-1,Math.floor(Math.max(ay,by,cy)-.5));
+// Bufor głębi + osobna warstwa szyb (za nimi widać wnętrze). G = {W,H, C barwa, M udział lakieru, K światło, P połysk, A krycie}
+function raster3(S,ang,M0,stan,sp,skala){const mat=M0.mat(stan,sp),wyt=M0.wytnij(stan),szk=M0.szklo(stan,sp);
+ const e=skala*C3SS,sc=e*M0.sk,W=Math.round(VW*e),H=Math.round(VH*e),ca=Math.cos(ang),sa=Math.sin(ang),NN=W*H,zb=new Float32Array(NN).fill(-1e9),id=new Int32Array(NN).fill(-1),B=new Float32Array(NN*2),gz=new Float32Array(NN).fill(-1e9),gi=new Int32Array(NN).fill(-1),GB=new Float32Array(NN*2);
+ const X=p=>(p[0]*(ca-sa)-p[1]*(sa+ca))*sc+VAX*e,Y=p=>((p[0]*(ca+sa)+p[1]*(ca-sa))/2-p[2])*sc+VAY*e,D=p=>p[0]*(ca+sa)+p[1]*(ca-sa)+p[2],T=S.T;
+ for(let t=0;t<T.length;t++){const [a,b,c,na,nb,nc,m,s]=T[t],ax=X(a),ay=Y(a),bx=X(b),by=Y(b),cx=X(c),cy=Y(c),ar=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);if(Math.abs(ar)<1e-6)continue;
+  const da=D(a),db=D(b),dc=D(c),x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-.5)),x1=Math.min(W-1,Math.floor(Math.max(ax,bx,cx)-.5)),y0=Math.max(0,Math.ceil(Math.min(ay,by,cy)-.5)),y1=Math.min(H-1,Math.floor(Math.max(ay,by,cy)-.5)),przod=D(na)+D(nb)+D(nc)>0;
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=x+.5-ax,py=y+.5-ay,u=(px*(cy-ay)-py*(cx-ax))/ar,v=((bx-ax)*py-(by-ay)*px)/ar,w=1-u-v;if(u<-1e-4||v<-1e-4||w<-1e-4)continue;
    const d=da*w+db*u+dc*v,i=y*W+x;if(d<=zb[i])continue;
-   if(wytnij&&wytnij(a[0]*w+b[0]*u+c[0]*v,a[1]*w+b[1]*u+c[1]*v,a[2]*w+b[2]*u+c[2]*v,m,s[0]*w+s[1]*u+s[2]*v))continue;
+   if(m===0){const q=wyt(a[0]*w+b[0]*u+c[0]*v,a[1]*w+b[1]*u+c[1]*v,a[2]*w+b[2]*u+c[2]*v,m,s[0]*w+s[1]*u+s[2]*v);if(q){if(q===2&&przod&&d>gz[i]){gz[i]=d;gi[i]=t;GB[2*i]=u;GB[2*i+1]=v}continue}}
    zb[i]=d;id[i]=t;B[2*i]=u;B[2*i+1]=v}}
- const C=new Float32Array(W*H*3),M=new Float32Array(W*H),K=new Float32Array(W*H),P=new Float32Array(W*H),o={c:[0,0,0],nad:0,pol:0,sw:0};
- for(let i=0;i<W*H;i++){const t=id[i];if(t<0)continue;const q=T[t],u=B[2*i],v=B[2*i+1],w=1-u-v,f=k=>q[0][k]*w+q[1][k]*u+q[2][k]*v,g=k=>q[3][k]*w+q[4][k]*u+q[5][k]*v;
-  let nx=g(0),ny=g(1),nz=g(2);const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;const rx=nx*ca-ny*sa,ry=nx*sa+ny*ca,tyl=rx+ry+nz<-.3&&q[6]===0;
-  const z=f(2);o.nad=0;o.pol=0;o.sw=0;o.c=[9,9,11];if(!tyl)mat(q[6],f(0),f(1),z,nx,ny,nz,q[7][0]*w+q[7][1]*u+q[7][2]*v,o,rx,ry);
-  const k=(.4+.66*Math.max(0,rx*LV[0]+ry*LV[1]+nz*LV[2]))*(z<4.5?.62+.38*z/4.5:1);
-  const sp=tyl?0:Math.pow(Math.max(0,rx*C3V[0]+ry*C3V[1]+nz*C3V[2]),30)*o.pol*150+Math.max(0,nz)**6*o.pol*16;
-  C[3*i]=o.c[0];C[3*i+1]=o.c[1];C[3*i+2]=o.c[2];M[i]=o.nad;K[i]=o.sw?1:k;P[i]=sp}
- return{W,H,C,M,K,P,id}}
-function barwa3(G,col,cien){const n=parseInt(col.slice(1),16),r=[n>>16,n>>8&255,n&255],c0=document.createElement('canvas');c0.width=G.W;c0.height=G.H;const x=c0.getContext('2d'),im=x.createImageData(G.W,G.H),d=im.data;
- for(let i=0;i<G.W*G.H;i++){if(G.id[i]<0)continue;for(let k=0;k<3;k++){const a=G.C[3*i+k]*(1-G.M[i])+r[k]*G.M[i];d[4*i+k]=Math.min(255,a*G.K[i]+G.P[i])}d[4*i+3]=255}
- x.putImageData(im,0,0);const c=mkC(VW,VH),g=c.getContext('2d');g.save();g.scale(RS,RS);g.translate(VAX,VAY);cien(g);g.restore();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c0,0,0,c.width,c.height);return c}
+ const C=new Float32Array(NN*3),M=new Float32Array(NN),K=new Float32Array(NN),P=new Float32Array(NN),A=new Float32Array(NN),o={c:[0,0,0],nad:0,pol:0,sw:0};
+ const q9=Array(9);const czyt=(t,u,v)=>{const q=T[t],w=1-u-v;for(let k=0;k<3;k++){q9[k]=q[0][k]*w+q[1][k]*u+q[2][k]*v;q9[k+3]=q[3][k]*w+q[4][k]*u+q[5][k]*v}q9[6]=q[7][0]*w+q[7][1]*u+q[7][2]*v;const l=Math.hypot(q9[3],q9[4],q9[5])||1;q9[3]/=l;q9[4]/=l;q9[5]/=l;q9[7]=q9[3]*ca-q9[4]*sa;q9[8]=q9[3]*sa+q9[4]*ca;return q[6]};
+ const odb=(rx,ry,nz)=>{const nv=(rx+ry+nz)*.57735,Rz=2*nv*nz-.57735,f=Math.max(0,Math.min(1,(Rz+.1)/.4));return Math.pow(Math.max(0,rx*C3V[0]+ry*C3V[1]+nz*C3V[2]),42)*165+f*f*(3-2*f)*14};   // błysk i odbite niebo
+ for(let i=0;i<NN;i++){let t=id[i];const sz=gi[i]>=0&&gz[i]>zb[i];if(t<0&&!sz)continue;
+  if(t>=0){const m=czyt(t,B[2*i],B[2*i+1]),[x,y,z,nx,ny,nz,s,rx,ry]=q9,tyl=m===0&&rx+ry+nz<-.3;o.nad=0;o.pol=0;o.sw=0;
+   if(tyl)o.c=stan===2?[24,21,20]:z>4.6&&Math.abs(x)<8?(z>12?[120,114,102]:[70,62,54]):[9,9,11];else mat(m,x,y,z,nx,ny,nz,s,o);
+   let k=(.4+.68*Math.max(0,rx*LV[0]+ry*LV[1]+nz*LV[2]))*(z<4?.6+.1*z:1);if(tyl)k=.6;else if(sz)k*=.8;
+   C[3*i]=o.c[0];C[3*i+1]=o.c[1];C[3*i+2]=o.c[2];M[i]=o.nad;K[i]=o.sw?1:k;P[i]=tyl||!o.pol?0:odb(rx,ry,nz)*o.pol;A[i]=1}
+  if(sz){czyt(gi[i],GB[2*i],GB[2*i+1]);const [x,y,z,nx,ny,nz,s,rx,ry]=q9,g=szk(x,y,z,nx,ny,nz,s),a=g[3],kk=K[i]||0,od=a?odb(rx,ry,nz)*.8:0;
+   for(let k=0;k<3;k++)C[3*i+k]=(t<0?0:C[3*i+k]*kk*(1-a))+g[k]*a*.85;P[i]=P[i]*(1-a)+od;K[i]=1;M[i]=0;A[i]=t<0?Math.min(1,a+.25):1;
+   if(t<0){const d=1/A[i];for(let k=0;k<3;k++)C[3*i+k]*=d}}}
+ return{W,H,C,M,K,P,A}}
+function barwa3(G,col,cien,skala){const n=parseInt(col.slice(1),16),r=[n>>16,n>>8&255,n&255],c0=document.createElement('canvas');c0.width=G.W;c0.height=G.H;const x=c0.getContext('2d'),im=x.createImageData(G.W,G.H),d=im.data;
+ for(let i=0;i<G.W*G.H;i++){if(!G.A[i])continue;const m=G.M[i];for(let k=0;k<3;k++)d[4*i+k]=Math.min(255,(G.C[3*i+k]*(1-m)+r[k]*m)*G.K[i]+G.P[i]);d[4*i+3]=255*G.A[i]}
+ x.putImageData(im,0,0);const c=document.createElement('canvas');c.width=Math.round(VW*skala);c.height=Math.round(VH*skala);const g=c.getContext('2d');g.save();g.scale(skala,skala);g.translate(VAX,VAY);cien(g);g.restore();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(c0,0,0,c.width,c.height);return c}
 function cien3(g,pr,L,W){for(const [e,a] of[[2,.14],[1,.18],[0,.34]]){g.fillStyle=`rgba(0,0,0,${a})`;g.beginPath();for(let k=0;k<28;k++){const t=k/28*Math.PI*2,c=Math.cos(t),s=Math.sin(t),p=pr([(L+e)*Math.sign(c)*Math.abs(c)**.35,(W+e)*Math.sign(s)*Math.abs(s)**.35,0]);k?g.lineTo(...p):g.moveTo(...p)}g.fill()}}
 const smug=(v,a,b)=>v>a&&v<b;
 function wgniot(L){return p=>{let [x,y,z]=p;for(const [cx,cy,cz,r,g] of L){const d=Math.hypot(x-cx,y-cy,z-cz)/r;if(d<1){const w=(1-d*d)**2*g,l=Math.hypot(cx*.25,cy,cz-8)||1;x-=cx*.25/l*w;y-=cy/l*w;z-=(cz-8)/l*w}}return[x,y,z]}}
 // pęknięta szyba: promienie i kręgi od punktu uderzenia; zwraca 0..1, albo -1 w dziurze
 function pekniecie(a,b){const d=Math.hypot(a,b),t=Math.atan2(b,a);if(d<.55+.3*szum(t*2+9,3))return -1;const k=t*2.2+szum(d*.9,t)*.5,f=Math.abs(k-Math.round(k));return f*d<.13||Math.abs(d%1.7-.85)<.09&&szum(t*3,d)>.45?1:0}
 
-/* Fiat 126p „Maluch”: 3,05 x 1,38 x 1,34 m */
+/* Fiat 126p „Maluch” w skali 1:1 (jednostka = 1 dm): dł. 30,5, szer. 13,8, wys. 13,4, rozstaw osi 18,4, koła 12".
+   spec: fl – wersja po liftingu (plastikowe zderzaki), bag – bagażnik dachowy, rdza, pasek – folia na szybie, pl – naklejka PL */
 const MALUCH=(()=>{
- const dach=profil([[-15.5,3.7],[-15.35,6.2],[-15,8.6],[-14.3,10],[-12.5,10.8],[-9.9,11.4],[-9.3,11.9],[-6.2,16],[-5.2,16.7],[-3.4,17.1],[0,17.2],[1.8,16.9],[2.9,16.1],[6.7,11.5],[7.4,11],[11,10.3],[13.8,9.6],[14.8,8.7],[15.25,7],[15.45,5],[15.5,3.7]]);
- const plan=profil([[-15.5,6.7],[-15.2,7.4],[-14.4,8.05],[-12,8.45],[-6,8.6],[6,8.6],[11.5,8.35],[14.2,7.9],[15.1,7.3],[15.5,6.6]]);
- const xs=[];for(let x=-15.5;x<=15.51;x+=Math.abs(x)>13.6?.19:.55)xs.push(Math.min(15.5,x));xs[xs.length-1]=15.5;
- const pas=9.7,z0=3;
- const prz=x=>{const W=plan(x),t=dach(x),zb=Math.min(pas,t-.45),s=(zb-z0)/(pas-z0),Z=z=>z0+(z-z0)*s,h=t-zb,w=W-.55,q=f=>[w-.24*h*f-.05,zb+h*f*.97];
-  return[[W-.95,z0],[W-.3,Z(3.7)],[W,Z(5.2)],[W+.04,Z(7)],[W-.1,Z(8.7)],[W-.5,Z(9.6)],q(.1),q(.35),q(.62),q(.84),[w-.24*h-.45,zb+h*.95],[w-.24*h-1.3,t],[(w-.24*h)*.5,t+.16],[0,t+.22]]};
- const OX=[9.6,-9.4],OR=3.75;
- const szybaB=(x,z,s)=>s>5.5&&s<10.3&&dach(x)-z>1.05&&z>pas+.75&&x>-8&&x<6.5&&!smug(x,-1.75,-1.05);
- const szybaP=(x,y,s)=>s>10.5&&smug(x,3.05,6.45)&&Math.abs(y)<6.55+(x-3)*.17,szybaT=(x,y,s)=>s>10.5&&smug(x,-9.15,-6.35)&&Math.abs(y)<5.7;
- function buduj(stan,sp){const S=new Siatka(),b=sp.fl?3:2;
-  S.kadlub(xs,prz,0,stan?wgniot(stan===1?[[14,5,9,6,2.6],[0,8.6,7,5,1.7],[-13,-6,9,5,2],[3,-8.6,7,4.5,1.5],[-1,1,17,5,1.5]]:[[10,0,10.5,7,1.2],[-2,0,17,7,2.2],[0,8.6,7,5,1],[-2,-8.6,7,5,1]]):0);
-  S.box(-15,15,-7,7,2.6,3.4,7);
-  for(const x of OX)for(const s of[-1,1])stan===2?S.kolo(x,7.7*s,2.2,1.6,s,8):S.kolo(x,8.05*s,2.95,2,s,1);
-  const zd=q=>[[12.9,-8.55],[14.6,-8.35],[15.6,-7.6],[16.1,-5.6],[16.3,-2],[16.3,2],[16.1,5.6],[15.6,7.6],[14.6,8.35],[12.9,8.55]].map(p=>[p[0]*q,p[1]]);
-  const wys=sp.fl?[3.1,5.3]:[3.9,5.1];
-  if(stan!==2)S.pas(zd(1),...wys,.9,b);else S.pas(zd(1),2.2,3,.5,8);
-  S.pas(zd(-1),...wys,.9,stan===2?8:b);
-  if(stan<2){S.box(3.9,4.7,-9.5,-8.4,10.2,11.3,3);if(sp.fl)S.box(3.9,4.7,8.4,9.5,10.2,11.3,3);
-   S.box(-16.4,-15,3.4,4.1,2.3,3,3);if(!sp.fl)for(const y of[-4.3,4.3])for(const q of[-1,1])S.box(q>0?16:-16.75,q>0?16.75:-16,y-.35,y+.35,3.5,5.6,3)}
-  if(stan===2)for(const [x,z] of[[-.8,13],[-6,10.5]])for(const y of[-3.6,3.6]){S.box(x-.3,x+.3,y-2.2,y+2.2,4,z,7);S.box(x-.35,x+.35,y-2.3,y+2.3,z-.4,z,8)}   // stelaże foteli
-  if(sp.bag&&stan===0){                                   // bagażnik dachowy z wakacyjnym majdanem
-   for(const x of[-3.6,1.4]){S.box(x-.15,x+.15,-6.5,6.5,17.9,18.2,2);for(const y of[-6.3,6.3])S.box(x-.15,x+.15,y-.15,y+.15,16,18,2)}
-   for(const y of[-6.4,-2.1,2.1,6.4])S.box(-5,2.6,y-.13,y+.13,18.2,18.45,2);
-   S.box(-4.6,-.2,-5.4,1,18.45,21,4);S.box(.1,2.3,-5.2,.4,18.45,20.4,5);S.box(-4.4,1.6,1.7,5.2,18.45,20,6)}
+ const d0=profil([[-15.1,3],[-15.06,5],[-14.98,6.8],[-14.75,7.8],[-14.2,8.4],[-12.8,8.75],[-10.6,9.05],[-9.95,9.35],[-7.05,12.35],[-6.3,12.8],[-4.5,13.15],[-1.2,13.35],[1.4,13.22],[2.6,12.95],[3.3,12.45],[6.05,9.55],[6.6,9.25],[9.5,8.95],[12.6,8.5],[13.9,8.15],[14.55,7.65],[14.88,6.9],[15.04,5],[15.1,3]]);
+ const dach=x=>Math.abs(x)>13.8?d0(x):(d0(x-.22)+d0(x)*2+d0(x+.22))/4;
+ const plan=profil([[-15.1,5.7],[-14.9,6.1],[-14.3,6.45],[-12.6,6.72],[-8,6.88],[6,6.88],[11,6.78],[13.6,6.55],[14.6,6.2],[14.95,5.9],[15.1,5.5]]);
+ const xs=[];for(let x=-15.1;x<15.1;x+=Math.abs(x)>13.7?.14:.4)xs.push(x);xs.push(15.1);
+ const pas=9,z0=2.3;
+ const prz=x=>{const W=plan(x),t=dach(x),zb=Math.min(pas,t-.3),q=(zb-z0)/(pas-z0),Z=z=>z0+(z-z0)*q,h=t-zb,w=W-.8,g=f=>[w-.25*h*f,zb+h*f*.97];
+  return[[W-.8,z0],[W-.34,Z(2.9)],[W-.1,Z(4.4)],[W-.03,Z(6.2)],[W,Z(7.3)],[W-.16,Z(7.6)],[W-.42,Z(8.6)],[W-.74,Z(8.95)],g(.1),g(.35),g(.62),g(.84),[w-.25*h-.3,zb+h*.95],[w-.25*h-1,t-.02],[(w-.25*h)*.5,t+.1],[0,t+.13]]};
+ const OX=[9.35,-9.05],KR=2.6,OR=3.02;
+ const szB=(x,z,s)=>s>7.4&&s<12.35&&dach(x)-z>.72&&z>pas+.42&&x>-9.3&&x<6&&!smug(x,-3.35,-2.75);
+ const szP=(x,y,s)=>s>12.4&&smug(x,3.3,5.85)&&Math.abs(y)<4.95+(x-3.3)*.26,szT=(x,y,s)=>s>12.4&&smug(x,-9.7,-7.1)&&Math.abs(y)<4.75-(x+7)*.14;
+ const szyba=(x,y,z,s)=>szB(x,z,s)?1:szP(x,y,s)?2:szT(x,y,s)?3:0;
+ function buduj(stan,sp){const S=new Siatka(),cz=stan===2?8:3,zl=stan===2?8:sp.fl?3:2;
+  S.kadlub(xs,prz,0,stan?wgniot(stan===1?[[14,4,7.5,5.5,2.3],[0,6.9,6,4.5,1.4],[-13,-5,7,4.5,1.7],[3,-6.9,6,4,1.2],[-1,1,13.3,4.5,1.2]]:[[10,0,8.7,6,1],[-2,0,13.3,6,1.9],[0,6.9,6,4.5,.9],[-2,-6.9,6,4.5,.9]]):0);
+  S.box(-14.6,14.6,-5.6,5.6,2,2.7,7);
+  for(const x of OX)for(const s of[-1,1]){if(stan===2)S.kolo(x,6*s,1.75,1.1,s,8);else{S.kolo(x,6.42*s,KR,1.35,s,1);S.kolek(x,6.42*s,KR,.46,s,2)}
+   if(stan<2&&!sp.fl)S.box(x-3.25,x-3.1,s>0?5:-6.5,s>0?6.5:-5,.7,2.6,7)}                                 // chlapacze
+  const zd=q=>[[12.4,-6.95],[13.9,-6.8],[14.8,-6.3],[15.3,-5.3],[15.5,-3],[15.55,0],[15.5,3],[15.3,5.3],[14.8,6.3],[13.9,6.8],[12.4,6.95]].map(p=>[p[0]*q,p[1]]);
+  if(sp.fl)for(const q of[1,-1]){S.pas(zd(q),2.5,4.75,.5,cz)}
+  else for(const q of[1,-1]){if(stan===2&&q>0){S.pas(zd(q),1.2,2,.35,8);continue}S.pas(zd(q),3.3,4.5,.4,zl);
+   if(stan<2){S.pas(zd(q).map(p=>[p[0]*1.008,p[1]*1.008]),3.72,4.08,.1,3);for(const y of[-3.5,3.5])S.box(q>0?15.5:-15.85,q>0?15.85:-15.5,y-.22,y+.22,3,4.9,3)}}
+  if(stan<2){
+   for(const s of[-1,1])S.lampa(14.84,4.72*s,6.4,.98,stan===1&&s>0?19:9);                               // reflektory
+   for(const s of[-1,1]){const a=s*4.85,b=s*5.9;S.box(-15.2,-14.85,Math.min(a,b),Math.max(a,b),5.05,7.3,10)} // lampy tylne
+   if(!sp.fl)for(const s of[-1,1])S.box(14.5,15.16,s*4.7-.75,s*4.7+.75,4.68,5.12,15);else for(const s of[-1,1])S.box(15,15.5,s*4.4-.75,s*4.4+.75,3.5,3.95,15);
+   S.box(15.6,15.98,-2.6,2.6,sp.fl?2.9:2.55,sp.fl?4.05:3.7,11);S.box(-15.4,-14.8,-2.6,2.6,5.15,6.3,11);S.box(-15.55,-14.7,-1.1,1.1,6.42,6.72,3);
+   S.pret([-15.6,2.8,2],[-14,2.8,2.1],.2,3);S.box(-14.9,-12.3,-2.6,2.2,1.5,2.4,7);                         // wydech, miska silnika
+   const lu=sp.fl?3:2;for(const s of sp.fl?[-1,1]:[-1]){S.pret([4.7,s*6.1,9.05],[4.75,s*6.95,9.35],.09,3);S.box(4.6,4.85,s>0?6.65:-7.75,s>0?7.75:-6.65,9.15,9.9,lu)}
+   S.pret([7.3,-5.7,8.7],[6.1,-6.1,14.6],.06,3);                                                        // antena
+   for(const c of[-3.3,.5])S.pret([6.2,c,9.5],[5.35,c+3,10.45],.09,3);                               // wycieraczki
+   S.box(-14.5,-14.2,-.5,.5,7.75,7.95,2)}
+  // wnętrze
+  const fo=stan===2?8:12;for(const y of[-2.85,2.85]){S.box(-1.9,2,y-2,y+2,3.6,5,fo);S.box(-3.1,-2.1,y-2,y+2,4.6,9.3,fo);if(stan<2){S.box(-3,-2.35,y-1.1,y+1.1,9.45,10.7,12)}}
+  S.box(-8.6,-5.6,-4.9,4.9,3.6,5.4,fo);S.box(-9.6,-8.4,-4.9,4.9,5,8.6,fo);
+  if(stan<2){S.box(4.2,6.4,-5.4,5.4,6.6,8.7,13);S.box(-10.6,-9.3,-5,5,8.55,8.75,13);
+   const k=[3.1,-2.9,8.5];for(let i=0;i<16;i++){const P=a=>[k[0]+1.7*Math.sin(a)*.5,k[1]+1.7*Math.cos(a),k[2]+1.7*Math.sin(a)*.86];S.pret(P(i/8*Math.PI),P((i+1)/8*Math.PI),.13,13)}S.pret([3.1,-4.5,8.5],[3.1,-1.3,8.5],.12,13);S.pret([3.1,-2.9,8.5],[4.6,-2.9,7.7],.2,13);
+   if(!sp.fl){S.box(-10.2,-9.3,1.9,2.7,8.75,9.15,16);S.box(-9.55,-9.1,2.05,2.55,9.1,9.55,16)}}              // piesek na tylnej półce
+  if(sp.bag&&stan===0){
+   for(const x of[-3.8,1]){S.box(x-.12,x+.12,-5,5,14,14.25,2);for(const y of[-4.85,4.85])S.box(x-.12,x+.12,y-.12,y+.12,12.6,14.1,2)}
+   for(const y of[-4.9,-2.5,0,2.5,4.9])S.box(-5,2.3,y-.1,y+.1,14.25,14.45,2);for(const y of[-4.9,4.9])S.box(-5,2.3,y-.1,y+.1,14.95,15.1,2);
+   S.box(-4.7,-.3,-4.2,.8,14.45,16.5,4);S.box(0,2.1,-4.1,.3,14.45,16,5);S.box(-4.5,1.4,1.2,4.3,14.45,15.8,6)}
   return S}
- const wytnij=stan=>(x,y,z,m,s)=>{if(m!==0)return false;if(Math.abs(y)>5.5&&s<6)for(const o of OX)if(Math.hypot(x-o,z-3)<OR)return true;
-  return stan===2&&(szybaB(x,z,s)||szybaP(x,y,s)||szybaT(x,y,s))};
- const mat=(stan,sp)=>(m,x,y,z,nx,ny,nz,s,o,rx,ry)=>{const ay=Math.abs(y),n=szum(x*.8+40,(y+z)*.8+9);
-  if(m===7){o.c=[14,14,15];return}
-  if(m===8||stan===2&&m!==1){                                                                        // wypalona blacha: sadza, rdza u góry, popiół
-   const r=Math.max(0,Math.min(1,(szum(x*.22+7,y*.22+z*.3+3)*.65+szum(x*.9+1,y*.9+z*.9)*.35-.42)*3.2)),q=szum(x*2.3+1,y*2.3+z*2.3),p=Math.max(0,szum(x*.3+30,y*.3+z*.2)-.62)*1.6*Math.max(0,nz);
+ // 1 = dziura, 2 = szyba (osobna, przezroczysta warstwa)
+ const wytnij=stan=>(x,y,z,m,s)=>{if(m!==0)return 0;if(Math.abs(y)>4.6&&s<8)for(const o of OX)if(Math.hypot(x-o,z-KR-.1)<OR)return 1;
+  return szyba(x,y,z,s)?stan===2?1:2:0};
+ // szkło: [r,g,b,krycie]
+ const szklo=(stan,sp)=>(x,y,z,nx,ny,nz,s)=>{const t=szyba(x,y,z,s),g=Math.max(0,Math.min(1,(z-9)/4));let c=[40+60*g,58+72*g,72+84*g],a=.3+.2*g;
+  const sk=t===1?x*.8+z*.6:y*.9-z*.55,p=((sk%6.4)+6.4)%6.4;if(p<1.5||p>2&&p<2.35){c=[150,176,194];a+=.14}
+  if(t===2&&x<3.95&&sp.pasek){c=[24,62,44];a=.9;if(Math.abs(x-3.63)<.13&&Math.abs(y)<2.6&&((y*2.2)%1+1)%1<.62){c=[226,214,120]}}
+  if(t===3&&sp.fl&&((x*2.1)%1+1)%1<.16){c=[120,70,40];a=.6}
+  if(t===1&&Math.abs(x+2.95)>5&&Math.hypot(x+8.1,z-9.9)<.22){c=[30,30,32];a=1}                            // zatrzask uchylnej szyby
+  if(stan===1){const u=t===1?x-(x>-3?1.2:-5.6):y-1,v=t===1?z-10.9:(x-(t===2?4.5:-8.4))*1.3,q=pekniecie(u*1.15,v*1.15);if(q<0)return[0,0,0,0];if(q>0)return[206,216,222,.85];a+=.16}
+  return[...c,a]};
+ const mat=(stan,sp)=>(m,x,y,z,nx,ny,nz,s,o)=>{const ay=Math.abs(y),n=szum(x*.9+40,(y+z)*.9+9);
+  if(m===7){o.c=[17,17,18];return}
+  if(m===8||stan===2){
+   const r=Math.max(0,Math.min(1,(szum(x*.25+7,y*.25+z*.35+3)*.65+szum(x*1.1+1,y*1.1+z*1.1)*.35-.42)*3.2)),q=szum(x*2.6+1,y*2.6+z*2.6),p=Math.max(0,szum(x*.3+30,y*.3+z*.2)-.62)*1.6*Math.max(0,nz);
    const bz=[40+16*q,36+14*q,35+12*q],rd=[96+30*q,58+16*q,38+8*q];o.c=bz.map((v,i)=>(v*(1-r*.7)+rd[i]*r*.7)*(1-p)+150*p);
-   if(m===0){if(s<6&&(Math.abs(x-4.9)<.14||Math.abs(x+1.35)<.14)||s>5&&x>7.5&&x<14.5&&Math.abs(ay-6.25)<.14||x<-9.9&&Math.abs(ay-4.9)<.14)o.c=[14,13,13];
-    if(x>14&&Math.hypot(ay-5.55,z-7.35)<1.5)o.c=[12,12,12];if(x<-14.5&&smug(ay,5.35,6.85)&&smug(z,5.5,9))o.c=[16,14,14];
-    if(x<-9.9&&ay<3.7&&smug(x,-14.1,-10.9)&&((x/.62)%1+1)%1<.42)o.c=[16,15,15]}return}
-  if(m===1){const c=OX[x>0?0:1],r=Math.hypot(x-c,z-2.95),t=Math.atan2(z-2.95,x-c);
-   if(s>1.02||r>1.95){o.c=s>1.02?[24,24,26]:r>2.75?[30,30,32]:[36,36,38];return}o.pol=.35;
-   if(sp.fl){o.c=r>1.75?[120,122,126]:[168,172,178];if(r<1.5&&r>.8&&Math.abs(Math.sin(t*4))<.55)o.c=[28,28,31]}
-   else{o.c=r>1.72?[92,94,98]:[186,190,196];if(r>1.1&&r<1.5&&Math.sin(t*8)>.45)o.c=[34,34,38];if(r<.85){o.c=[206,210,214];o.pol=.8}}if(z<2.2)o.c=o.c.map(v=>v*.86);return}
-  if(m===2){const h=nz>.5?[226,231,236]:nz>0?[186,193,200]:[92,98,106];o.c=h;o.pol=1;return}
-  if(m===3){o.c=[36,37,40];o.pol=.3;return}
-  if(m===4){o.c=Math.abs(x+2.4)<.25?[60,40,26]:[134,86,50];if(ay>5.1||z>20.8&&(x<-4.3||x>-.5))o.c=[92,58,34];o.pol=.2;return}
-  if(m===5){o.c=[62,92,112];if(Math.abs(y+2.4)<.2)o.c=[200,196,182];return}
-  if(m===6){const p=Math.floor((x+20)*1.1)%3;o.c=[[168,58,50],[214,204,178],[70,96,74]][p];return}
+   if(m===0&&(linie(x,y,z,s)||x>14&&Math.hypot(ay-4.72,z-6.4)<.9||x<-14.3&&smug(ay,4.85,5.9)&&smug(z,5.05,7.3)))o.c=[13,12,12];return}
+  if(m===1){const c=OX[x>0?0:1],r=Math.hypot(x-c,z-KR),t=Math.atan2(z-KR,x-c);
+   if(s>1.02||r>1.62){o.c=s>1.02?[26,26,28]:r>2.42?[30,30,32]:r>2.28?[22,22,24]:[35,35,37];if(s>1.02&&((t*16)%1+1)%1<.3)o.c=[16,16,18];return}o.pol=.4;
+   o.c=r>1.5?[150,154,158]:r>1.36?[104,107,112]:r>1.02?[174,178,182]:[188,192,196];
+   if(r>1.04&&r<1.3&&Math.sin(t*(sp.fl?16:10))>.3)o.c=[28,28,31];                                          // otwory wentylacyjne
+   for(let i=0;i<4;i++){const a=i*Math.PI/2+.5;if(Math.hypot(x-c-.78*Math.cos(a),z-KR-.78*Math.sin(a))<.13)o.c=[70,72,76]}
+   if(sp.rdza&&n>.62&&r<1.5)o.c=[126,84,56];return}
+  if(m===2){o.c=nz>.55?[228,233,238]:nz>.05?[176,184,192]:nz>-.4?[120,127,136]:[84,90,98];o.pol=1;if(sp.rdza&&n>.68)o.c=[134,92,60];return}
+  if(m===3){o.c=sp.fl?[50,51,54]:[32,33,35];o.pol=.3;if(sp.fl&&Math.abs(z-3.1)<.07&&Math.abs(x)>13)o.c=[28,28,30];return}
+  if(m===4){o.c=Math.abs(x+2.5)<.2||Math.abs(x+3.9)<.12||Math.abs(x+1.1)<.12?[58,40,26]:[138,88,52];if(ay>4||z>16.35&&(x<-4.5||x>-.5)||Math.abs(z-15.5)<.08)o.c=[88,56,34];o.pol=.25;return}
+  if(m===5){o.c=[58,88,112];if(Math.abs(y+1.9)<.16||Math.abs(x-1.05)<.12)o.c=[206,200,184];return}
+  if(m===6){const p=((Math.floor((x+20)*1.3)%4)+4)%4,q=((Math.floor((y+z)*1.3)%3)+3)%3;o.c=p===0?[150,48,44]:q===0?[196,178,140]:p===2?[62,86,68]:[176,92,66];return}
+  if(m===9||m===19){const r=s;if(r>.84){o.c=sp.fl?[44,45,48]:[222,227,232];o.pol=1;return}                 // reflektor: ring, szkło ryflowane, żarówka
+   if(m===19){const q=szum(y*5,z*5);o.c=q>.55?[24,25,28]:[128,134,138];return}
+   o.sw=1;const f=((y*3.4)%1+1)%1<.22||Math.abs(z-6.4)<.05;o.c=r<.24?[255,255,240]:r>.72?[206,200,172]:f?[222,214,178]:[250,243,212];return}
+  if(m===10){o.pol=.8;const rb=Math.abs(((z*5)%1+1)%1-.5)<.14?.86:1;o.c=(z>6.65?[226,126,36]:z>5.65?[196,26,26]:[224,226,222]).map(v=>v*rb);if(ay<4.93||ay>5.82||z>7.22||z<5.15||Math.abs(z-6.65)<.05||Math.abs(z-5.65)<.05)o.c=[46,42,42];return}
+  if(m===11){const q=x>0?1:-1,zs=x>0?(sp.fl?3.475:3.125):5.725,u=(y*-q+2.6)/5.2,v=(z-zs)/1.15+.5;o.pol=.2;o.c=[18,18,20];if(u<.02||u>.98||v<.07||v>.93){o.c=[176,178,180];return}
+   const i=Math.floor((u-.06)*9),f=(u-.06)*9-i;if(i>=0&&i<8&&i!==3&&f>.14&&f<.84&&v>.22&&v<.8){const gl=LT[(i*5+(sp.nr||1)*7+(i<3?0:3))%LT.length],gx=Math.min(2,Math.floor((f-.14)/.7*3)),gy=4-Math.min(4,Math.floor((v-.22)/.58*5));if(gl[gy]>>(2-gx)&1)o.c=[240,240,236]}return}
+  if(m===12){const kr=((x*.9+40)%1)<.14||((y*.9+40)%1)<.14;o.c=sp.fl?(kr?[92,92,96]:[58,59,64]):sp.bag?(kr?[150,112,74]:[112,78,50]):(kr?[132,54,44]:[92,40,36]);return}
+  if(m===13){o.c=[30,30,32];o.pol=.2;if(z>8.66)o.c=[44,44,46];return}
+  if(m===15){o.c=[224,124,36];o.pol=.7;if(((y*4)%1+1)%1<.2)o.c=[186,92,24];return}
+  if(m===16){o.c=[150,104,60];return}
   // --- nadwozie
-  const szkl=szybaB(x,z,s)?1:szybaP(x,y,s)?2:szybaT(x,y,s)?3:0;
-  if(szkl){const a=szkl===1?x-(x>-1.4?1.6:-4.6):y-1.2,b=szkl===1?z-13:(x-(szkl===2?4.9:-7.8))*1.3,g=(z-10)/6.5;
-   o.c=[20+34*g,32+46*g,46+56*g];o.pol=.55;
-   const sk=szkl===1?x*.8+z*.55:y*.9-z*.5,p=((sk%7)+7)%7;if(p<1.5||p>2&&p<2.4)o.c=o.c.map((v,i)=>v+[26,32,36][i]);
-   if(szkl===1&&(Math.hypot(x+.1,(z-12.9)*.75)<1.05||Math.hypot(x+.1,(z-10.7)*.6)<1.5&&z<12.2))o.c=[20,20,24];           // zagłówek i oparcie
-   if(szkl===2&&z<12.1)o.c=o.c.map(v=>v*.6);                                                      // deska
-   if(szkl===2&&stan<1)for(const c of[-4.6,.6]){const u=(y-c)/3.6,zz=11.75+u*1.5;if(u>0&&u<1&&Math.abs(z-zz)<.16)o.c=[10,10,12]}  // wycieraczki
-   if(stan===1){const q=pekniecie(a,b);if(q<0){o.c=[8,9,11];o.pol=0}else if(q>0)o.c=[196,208,216]}
-   return}
-  o.nad=1;o.pol=.5;const ciemno=f=>{o.nad=0;o.c=f;o.pol=.1},szew=()=>{ciemno([26,24,24])};
-  const przy=(f)=>f(x-.13,z,s)||f(x+.13,z,s);
-  if(s>5.5&&s<10.3&&x>-8.4&&x<6.9&&(szybaB(x-.3,z-.12,s)||szybaB(x+.3,z+.22,s)||szybaB(x,z-.3,s)||szybaB(x,z+.3,s)))ciemno([24,24,27]);          // uszczelki
-  if(s>10.3&&(szybaP(x-.28,y,s)||szybaP(x+.28,y,s)||szybaP(x,ay+.35,s)||szybaT(x-.28,y,s)||szybaT(x+.28,y,s)||szybaT(x,ay+.35,s)))ciemno([24,24,27]);
-  if(s<6&&x<12&&x>-13){                                                                            // boki
-   if((Math.abs(x-4.9)<.13||Math.abs(x+1.35)<.13)&&z>3.9)szew();
-   if(smug(x,-1,4.7)&&Math.abs(z-4)<.11)szew();
-   if(smug(x,-.95,.35)&&smug(z,8.25,8.65)){ciemno(sp.fl?[30,30,32]:[206,211,216]);o.pol=.8}
-   if(Math.hypot(x-.5,z-7.9)<.16)ciemno([40,40,42]);
-   if(sp.fl&&smug(z,6.1,6.75))ciemno([32,32,34]);else if(!sp.fl&&Math.abs(z-7.35)<.1)o.nad=.72;
-   if(y>0&&smug(x,-7.4,-6)&&smug(z,8,9)&&(x<-7.25||x>-6.15||z<8.12||z>8.88))o.nad=.6;              // klapka wlewu
-   if(smug(x,-12.6,-9.9)&&smug(z,8.9,9.6)&&((x*2.6)%1+1)%1<.42)ciemno([22,22,24]);                 // wloty powietrza do silnika
-   if(smug(x,11.3,12)&&smug(z,7.2,7.7)){ciemno([206,104,28]);o.pol=.5}}                             // boczny migacz
-  if(s>5.5&&Math.abs(x+1.4)<.1&&z<16)szew();
-  if(s>9.5&&smug(x,-4.6,2.2)&&Math.abs(ay-6.05)<.14)o.nad=.84;                                      // rynienka dachu
-  if(s>5&&x>7){                                                                                    // maska
-   if(x<7.45&&ay<6&&x>7.05)ciemno(((y*1.5)%1+1)%1<.5?[20,20,22]:[44,44,46]);
-   if(x>7.5&&x<14.55&&Math.abs(ay-6.25)<.12||Math.abs(x-7.6)<.1&&ay<6.25||Math.abs(x-14.5)<.09&&ay<6.25)szew();
-   if(ay<.12&&x<14)o.nad=.86}
-  if(x>14){const r=Math.hypot(ay-5.55,z-7.35);                                                     // pas przedni
-   if(r<1.72){o.nad=0;if(r>1.38){o.c=sp.fl?[40,40,44]:[214,219,224];o.pol=.9}else if(stan===1&&y>0){o.c=szum(y*3,z*3)>.5?[30,32,36]:[120,126,130]}else{const p=((y*2)%1+1)%1<.25;o.c=p?[226,216,176]:[255,247,212];o.sw=1;if(r>1.15)o.c=[222,208,160]}}
-   if(smug(ay,4.3,6.7)&&smug(z,5.15,5.65)){ciemno([218,112,30]);o.pol=.5}
-   if(ay<1.05&&smug(z,7.3,7.85)){o.nad=0;o.c=ay<.85&&z>7.42&&z<7.73?[30,44,92]:[212,217,222];o.pol=.8}}
-  if(x<-9.9&&s>5){                                                                                 // klapa silnika
-   if(Math.abs(ay-4.9)<.12&&z>6||Math.abs(x+10.3)<.1&&ay<4.9)szew();
-   if(ay<3.7&&smug(x,-14.1,-10.9)&&((x/.62)%1+1)%1<.42&&Math.abs(ay-.9)>0)ciemno([18,18,20])}
-  if(x<-14.5){
-   if(smug(ay,5.35,6.85)&&smug(z,5.5,9)){o.nad=0;o.pol=.7;o.c=z>7.9?[222,120,34]:z>6.3?[206,30,28]:[226,226,220];if(ay<5.5||ay>6.7||Math.abs(z-7.9)<.08||Math.abs(z-6.3)<.08)o.c=[40,36,36]}
-   if(smug(ay,1.3,1.6)&&smug(z,8.2,8.5)||ay<.5&&smug(z,8.2,8.75)){ciemno([200,205,210]);o.pol=.7}}
-  if(Math.abs(x)>15&&ay<2.6&&smug(z,5.7,7)){const k=(y+2.6)*(x>0?-1:1)+2.6*(x>0?2:0),u=k*1.35%1,i=Math.floor(k*1.35);o.nad=0;o.pol=.2;o.c=[20,20,22];                             // czarna tablica
-   if(z<5.82||z>6.88||ay>2.48)o.c=[190,192,194];else if(i!==3&&i>0&&i<6&&smug(z,6.02,6.7)&&u>.18&&u<.8&&h2(i*3+Math.floor(u*4),Math.floor((z-6)*5)+(sp.nr||0))>.28)o.c=[232,232,228]}
-  // brud i rdza przy progach
-  if(o.nad>.3&&s<4){const g=Math.max(0,(6.2-z)/3.4)*(.25+.55*n);o.c=o.c.map((v,i)=>o.nad?[74,62,48][i]:v);o.nad*=1-Math.min(.7,g);
-   if(sp.rdza&&z<5.6&&szum(x*1.1+3,z*1.3)>.62){o.nad=.15;o.c=[122,64,34];o.pol=0}}
-  if(stan===1&&o.nad>.3&&szum(x*.5+(y+z)*1.9,(y-z)*.35+x*.2)>.79){o.nad=.25;o.c=[150,146,142];o.pol=0}};
- return{buduj,mat,wytnij,L:15.6,Wd:8.3}})();
-const M3={maluch:MALUCH},C3={k:'',m:new Map()};
-function renderAuto3(ang,spec,stan){const M=M3[spec.m],kl=`${spec.m}|${spec.fl|0}${spec.bag|0}${spec.rdza|0}${spec.nr|0}|${stan}`;if(C3.k!==ang){C3.k=ang;C3.m.clear()}
- let G=C3.m.get(kl);if(!G){const sk=kl+'#';C3[sk]||(C3[sk]=M.buduj(stan,spec));G=raster3(C3[sk],ang,M.mat(stan,spec),M.wytnij(stan));C3.m.set(kl,G)}
- const {pr}=carView(ang);return barwa3(G,spec.col,g=>cien3(g,pr,M.L,M.Wd))}
-// sprite liczony dopiero przy pierwszym użyciu (rozbite i spalone auta), żeby nie wydłużać ładowania
+  o.nad=1;o.pol=.6;const na=(f,p=.1)=>{o.nad=0;o.c=f;o.pol=p};
+  const u=.17,ok=(a,b,c)=>szyba(a,b,c,s);
+  if(s>7.3&&(ok(x-u,y,z)||ok(x+u,y,z)||ok(x,y,z-u)||ok(x,y,z+u)||ok(x,y-u,z)||ok(x,y+u,z))){na([22,22,24]);return}              // uszczelki szyb
+  if(linie(x,y,z,s)){na([24,22,22]);return}
+  if(s<8){                                                                                            // boki
+   if(smug(x,-2.5,-1.25)&&smug(z,7.72,8.1)){na(sp.fl?[28,28,30]:[214,219,224],.9);if(smug(x,-2.35,-1.5)&&z<7.86)na([60,62,66]);return}
+   if(Math.hypot(x+2.1,z-7.25)<.14){na([190,194,198],.8);return}
+   if(sp.fl&&smug(z,5.1,5.75)&&x<13&&x>-13){na([44,45,48],.2);if(Math.abs(z-5.43)<.04)o.c=[30,30,32];return}
+   if(!sp.fl&&Math.abs(z-5.5)<.1&&x<12.6&&x>-12.6){na([206,211,216],.9);return}                            // listwa ozdobna
+   if(y>0&&Math.hypot(x+11.6,z-7.1)<.5){na(Math.hypot(x+11.6,z-7.1)<.36?[40,40,43]:[150,154,158],.5);return} // korek wlewu
+   if(smug(x,11.9,12.6)&&smug(z,6.55,6.9)){na([224,122,34],.6);return}
+   if(smug(x,-4.2,4.7)&&z<2.85&&!sp.fl)o.nad=.35;
+   if(smug(z,2.55,2.95)&&(Math.abs(x-4)<.45||Math.abs(x+4.6)<.45))na([30,28,28])}                         // gniazda podnośnika
+  if(s>11.9&&s<13&&smug(x,-5,2.1)&&Math.abs(s-12.9)<.1)o.nad=.72;                                        // rynienka
+  if(s>7&&x>6.6&&x<7.05&&ay<5)na(((y*2.2)%1+1)%1<.55?[16,16,18]:[52,52,55]);                              // wlot powietrza przed szybą
+  if(x>7&&x<14&&s>8&&ay>.9&&ay<4.2&&Math.abs(ay-2.3-.06*x)<.1)o.nad=.9;                                   // przetłoczenia maski
+  if(s>8&&Math.hypot(x-7.6,ay-1.6)<.16)na([30,30,32]);                                                    // spryskiwacze
+  if(x>14){if(!sp.fl&&ay<3.5&&Math.abs(z-6.3)<.09&&ay>.75)na([214,219,224],.9);
+   if(ay<.72&&smug(z,5.95,6.65)){na([206,211,216],.9);if(ay<.58&&smug(z,6.07,6.53))na(sp.fl?[26,28,32]:[150,28,34],.6);if(ay<.38&&Math.abs(z-6.3)<.07)o.c=[232,232,228]}
+   if(Math.hypot(ay-4.72,z-6.4)<1.14)o.nad=.8}
+  if(x<-10&&s>8){                                                                                      // klapa silnika: żaluzje w dwóch polach
+   if(smug(ay,.35,3.75)&&smug(x,-13.3,-10.9)&&((x/.4)%1+1)%1<.5)na([14,14,16]);else if(smug(ay,.3,3.8)&&smug(x,-13.3,-10.9))o.nad=.9}
+  if(x<-13.9){
+   if(y>1.1&&y<3.9&&smug(z,6.95,7.25)&&h2(Math.floor(y*5),Math.floor(z*8))>.3)na([216,220,224],.8);       // napis „Polski Fiat 126p”
+   if(sp.pl&&Math.hypot((y+3.4)/.95,(z-7.1)/.5)<1){na([232,232,226],.2);if(Math.hypot((y+3.4)/.95,(z-7.1)/.5)>.82||Math.abs(z-7.1)<.24&&(Math.abs(y+3.7)<.1||Math.abs(y+3.15)<.1||z>7.05&&Math.abs(y+3.55)<.2||z<6.95&&Math.abs(y+3.0)<.2))o.c=[22,22,24]}}
+  // kurz i rdza od dołu oraz za kołami
+  if(o.nad>.3&&s<6){let g=Math.max(0,(5-z)/2.8)*(.2+.6*n);for(const c of OX){const d=Math.hypot(x-c,z-KR);if(d<3.9)g+=(3.9-d)*.16*n}o.c=[78,66,52];o.nad*=1-Math.min(.6,g);
+   if(sp.rdza){const w=szum(x*1.3+3,z*1.5),kr=OX.some(c=>Math.abs(Math.hypot(x-c,z-KR-.1)-3.15)<.3);if(z<4&&w>.6||kr&&w>.5){o.nad=.1;o.c=w>.72?[84,46,30]:[136,76,42];o.pol=0}}}
+  if(stan===1&&o.nad>.3&&szum(x*.55+(y+z)*2.1,(y-z)*.35+x*.2)>.79){o.nad=.25;o.c=[150,146,142];o.pol=0}};
+ // szpary: drzwi, maska, klapa silnika
+ function linie(x,y,z,s){const a=Math.abs(y),w=.085;
+  if(s<8&&(Math.abs(x-(z>5?5.25:5.25-(5-z)*.25))<w||Math.abs(x+2.95)<w)&&z>2.95)return 1;
+  if(s<8&&smug(x,-2.95,5.25)&&Math.abs(z-3)<w)return 1;
+  if(s>7&&x>7.05&&(x<14.35&&Math.abs(a-5.15)<w||a<5.15&&(Math.abs(x-7.2)<w||Math.abs(x-14.35)<w*.9)))return 1;
+  if(x<-10.3&&(Math.abs(a-4.5)<w&&z>4.9||Math.abs(x+10.45)<w&&a<4.5&&s>8||x<-14.6&&a<4.5&&Math.abs(z-4.95)<w))return 1;return 0}
+ return{buduj,mat,wytnij,szklo,L:15.3,Wd:6.9,sk:1.124}})();
+// cyfry i litery 3x5 na tablice rejestracyjne
+const LT=[[7,5,5,5,7],[2,6,2,2,7],[7,1,7,4,7],[5,5,7,5,5],[7,4,6,4,7],[5,5,7,1,1],[7,4,7,1,7],[6,5,6,5,5],[7,1,2,2,2],[7,5,7,5,7],[5,6,4,6,5],[7,5,7,1,7]];
+const M3={maluch:MALUCH},C3S={};
+function renderAuto3(ang,spec,stan,skala=C3RS){const M=M3[spec.m],kl=JSON.stringify([{...spec,col:0},stan]);
+ const G=raster3(C3S[kl]||(C3S[kl]=M.buduj(stan,spec)),ang,M,stan,spec,skala),{pr}=carView(ang);return barwa3(G,spec.col,g=>cien3(g,pr,M.L*M.sk,M.Wd*M.sk),skala)}
+// sprite liczony dopiero przy pierwszym użyciu, żeby nie wydłużać ładowania
 function leniwie(tab,d,f){Object.defineProperty(tab,d,{configurable:true,enumerable:true,get(){const v=f();Object.defineProperty(tab,d,{value:v,enumerable:true});return v}})}
+// po starcie gry dolicza w wolnych chwilach wszystkie kierunki, żeby nic nie przycinało przy pierwszym skręcie
+const C3Q=[];function doliczaj3(){const f=C3Q.shift();if(!f)return;f();window.requestIdleCallback?requestIdleCallback(doliczaj3,{timeout:400}):setTimeout(doliczaj3,60)}
 // Auta z polskich ulic lat 90.: Fiat 126p „Maluch”, FSO Polonez, Nysa 522.
-const CARCOL=[{m:'maluch',col:'#b8352f',nr:1},{m:'polonez',col:'#d6c49a'},{m:'nysa',col:'#8cc4e6'},{m:'maluch',col:'#e6e2d6',rdza:1,nr:2},
- {m:'polonez',col:'#7a2e2a'},{m:'maluch',col:'#2f6fb8',fl:1,nr:3},{m:'polonez',col:'#4d5f44'},{m:'maluch',col:'#d9a531',bag:1,nr:4}];
+const CARCOL=[{m:'maluch',col:'#b8352f',pasek:1,pl:1,nr:1},{m:'polonez',col:'#d6c49a'},{m:'nysa',col:'#8cc4e6'},{m:'maluch',col:'#e6e2d6',rdza:1,nr:2},
+ {m:'polonez',col:'#7a2e2a'},{m:'maluch',col:'#2f6fb8',fl:1,nr:3},{m:'polonez',col:'#4d5f44'},{m:'maluch',col:'#d9a531',bag:1,pl:1,nr:4}];
 const VW=100,VH=76,VAX=50,VAY=48;
 function carView(ang){const ca=Math.cos(ang),sa=Math.sin(ang),rot=p=>[p[0]*ca-p[1]*sa,p[0]*sa+p[1]*ca,p[2]],pj=w=>[w[0]-w[1],(w[0]+w[1])/2-w[2]];return{rot,pj,pr:p=>pj(rot(p))}}
 function carShadow(g,pr,L,W){g.fillStyle='rgba(0,0,0,.5)';g.beginPath();[[-L,-W],[L,-W],[L,W],[-L,W]].forEach((q,i)=>{const p=pr([q[0],q[1],0]);i?g.lineTo(...p):g.moveTo(...p)});g.closePath();g.fill()}
@@ -1775,12 +1816,12 @@ async function genSprites(prog){
  const jobs=[];SPR.h={};
  for(const k in OUTFITS){SPR.h[k]=[];for(let d=0;d<8;d++){SPR.h[k][d]=[];jobs.push(()=>{const fr=SPR.h[k][d];for(let f=0;f<7;f++)fr[f]=renderHuman(OUTFITS[k],d,f);fr[7]=lyingFrom(renderHuman(OUTFITS[k],d,4,true),d)})}}
  SPR.car=CARCOL.map(()=>[[],[]]);SPR.carB=CARCOL.map(()=>[]);SPR.pcar=[];SPR.van=[];SPR.bike=[[],[]];
- for(let d=0;d<16;d++){const a=d*Math.PI/8;jobs.push(()=>{CARCOL.forEach((sp,i)=>{SPR.car[i][0][d]=renderCar(a,sp,0);if(M3[sp.m]){leniwie(SPR.car[i][1],d,()=>renderCar(a,sp,1));leniwie(SPR.carB[i],d,()=>renderCar(a,sp,2))}else{SPR.car[i][1][d]=renderCar(a,sp,1);SPR.carB[i][d]=renderCar(a,sp,2)}});SPR.pcar[d]=renderCar(a,{m:'polonez',col:'#dfe6ec'},0,1);SPR.van[d]=renderVan(a);SPR.bike[0][d]=renderBike(a,0);SPR.bike[1][d]=renderBike(a,2)})}
+ for(let d=0;d<16;d++){const a=d*Math.PI/8;jobs.push(()=>{CARCOL.forEach((sp,i)=>{if(M3[sp.m]){leniwie(SPR.car[i][0],d,()=>renderCar(a,sp,0));C3Q.push(()=>SPR.car[i][0][d]);leniwie(SPR.car[i][1],d,()=>renderCar(a,sp,1));leniwie(SPR.carB[i],d,()=>renderCar(a,sp,2))}else{SPR.car[i][0][d]=renderCar(a,sp,0);SPR.car[i][1][d]=renderCar(a,sp,1);SPR.carB[i][d]=renderCar(a,sp,2)}});SPR.pcar[d]=renderCar(a,{m:'polonez',col:'#dfe6ec'},0,1);SPR.van[d]=renderVan(a);SPR.bike[0][d]=renderBike(a,0);SPR.bike[1][d]=renderBike(a,2)})}
  jobs.push(()=>{SPR.bin=[[renderBin(0,0),renderBin(0,1)],[renderBin(1,0),renderBin(1,1)]];SPR.kiosk=[0,1,2].map(renderKiosk);SPR.phone=[0,1].map(v=>[renderPhone(0,v),renderPhone(1,v)]);SPR.bench=[0,1,2,3].map(renderBench);SPR.stop=renderStop();
   SPR.tree=[0,1,2].map(renderTree);SPR.lamp=renderLamp();SPR.flood=renderFlood();SPR.flame=[0,1,2,3,4,5,6,7].map(renderFlame);
   SPR.glow=radialSprite(64,[[0,'rgba(255,200,110,.55)'],[1,'rgba(255,200,110,0)']]);SPR.fglow=radialSprite(64,[[0,'rgba(255,140,50,.7)'],[1,'rgba(255,90,20,0)']]);SPR.smoke=radialSprite(32,[[0,'rgba(70,70,76,.55)'],[1,'rgba(70,70,76,0)']])});
  for(let i=0;i<jobs.length;i++){jobs[i]();if(i%4===3){prog((i+1)/jobs.length);await new Promise(r=>setTimeout(r,0))}}
- prog(1);
+ prog(1);doliczaj3();
 }
 
 /* ---------- art: pre-rendered buildings ---------- */
@@ -2276,7 +2317,7 @@ async function start(d){
 }
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
-window.__game={get S(){return S},update,addHeat,wantedLevel,orderPed,centerOn,get goal(){return goal},get lots(){return lots},rerenderLot,command,useAbility,setAim,startMission,ctxActions,get CG(){return CG},free,setZoom,get SPR(){return SPR}};
+window.__game={get S(){return S},update,addHeat,wantedLevel,orderPed,centerOn,get goal(){return goal},get lots(){return lots},rerenderLot,command,useAbility,setAim,startMission,ctxActions,get CG(){return CG},free,setZoom,get SPR(){return SPR},auto3:(a,i,s,k)=>renderAuto3(a,CARCOL[i],s,k)};
 }
 </script>
 </body>
