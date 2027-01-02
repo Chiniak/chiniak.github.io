@@ -11,8 +11,8 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 | 3 | Targ Rybny i Wysoka Brama | zrobione, do zatwierdzenia |
 | 4 | Stary ratusz i rynek | zrobione, do zatwierdzenia |
 | 5 | Zamek, amfiteatr i park Podzamcze | zamek z amfiteatrem zrobiony i zatwierdzony |
-| 6 | Dworzec Główny i PKS | |
-| 7 | Plac Dunikowskiego („szubienice”) i planetarium | |
+| 6 | Dworzec Główny i PKS | zrobione, zatwierdzone |
+| 7 | Plac Dunikowskiego („szubienice”) i planetarium | zrobione, do zatwierdzenia |
 | 8 | Osiedla bloków: podwórka, place zabaw, parkingi | |
 | 9 | Podwórka kamienic i garaże | |
 
@@ -83,4 +83,10 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 [Z] Liczba i układ stanowisk PKS (11), treść szyldów, budki i szczęki, postój taksówek, zestawienie pociągów. Napis DWORZEC AUTOBUSOWY był od strony placu; w grze stoi na szczycie skrzydła, bo ściana zachodnia jest niewidoczna.
 
 ## 7. Plac Dunikowskiego i planetarium
-- [P] Pomnik z 1954, X. Dunikowski, dwa pylony po 13 m. Planetarium z 1973, al. Piłsudskiego 38, kopuła 15 m.
+- [P] Pomnik X. Dunikowskiego odsłonięty w 1954 r.: dwa granitowe pylony po ok. 13 m na sześciennych cokołach, między nimi schody; płaskorzeźby wojny i pokoju na pylonie wschodnim, żołnierz pod nawisem na zachodnim. Od 1993 r. w rejestrze zabytków, plac służył jako parking.
+- [P] Układ parkingu (trzy alejki postojowe), wyjazd i trzy biegi schodów na E. Plater oraz murek od alei: z OpenStreetMap/Overture. Świerki i jałowce przy cokołach: ze zdjęć.
+- [Z] W grze rzeźby są na ścianie południowej, bo kamera widzi tylko południe i wschód; naprawdę patrzą na północ, w stronę parkingu i ul. Kopernika. Trzy maszty, ławki i słup ogłoszeniowy: uzupełnione.
+- [P] Planetarium Lotów Kosmicznych (19.02.1973, L. Gosławski i J. Miścicki), al. Piłsudskiego 38, kopuła 15 m: cofnięty kamienny parter, wysunięte piętro z żaluzjami, taras, szerokie schody, skarpa z głazami i mur z kamienia wg zdjęć z lat 70. (Archiwum Państwowe w Olsztynie, zespół 2887). Obok BWA. W atrium 205 emaliowanych blach Stefana Knappa i kamienne kule.
+- [P] Położenie i kierunek jak na mapie i zdjęciach: po południowej stronie alei, wejście, schody i plac od zachodu, aleja po lewej ręce wchodzącego. Front, napis i mozaika są więc odwrócone od kamery; widać dach z kopułą, atrium i skrzydła od południa i wschodu. Szerokie schody schodzą z wejścia na plac wprost na trzy maszty (ustawienie masztów na osi: na życzenie).
+- [Z] Skrzydła uproszczone, okna od wschodu i rozmieszczenie ławek uzupełnione. Centaurus i Aura pominięte (późniejsze).
+- Źródła: pl.wikipedia.org (Pomnik Wyzwolenia Ziemi Warmińsko-Mazurskiej, Planetarium w Olsztynie), dzieje.pl, oko.press, spidersweb.pl, olsztyn.ap.gov.pl.

@@ -1288,6 +1288,163 @@ def ob_stoisko(v):          # dworcowe budki: przyczepa z zapiekankami, blaszaki
     return f
 
 
+def _granit(sc, rng, c, key, fw=1.2, fh=.75):            # okladzina z ciosanych plyt: spoiny mijane, kazda plyta w innym odcieniu
+    im = Image.new("RGB", (480, 480), c); d = ImageDraw.Draw(im); w, h = int(480 / round(4.8 / fw)), int(480 / round(4.8 / fh))
+    for j in range(480 // h):
+        for i in range(-1, 480 // w + 1):
+            x = i * w + (j % 2) * w // 2; k = int(rng.integers(-13, 14)); d.rectangle([x, j * h, x + w, j * h + h], fill=tuple(v + k for v in c), outline=tuple(int(v * .6) for v in c), width=3)
+    return sc.texture(T.weather(im, rng, dirt=.3), wrap=True, key=key)
+
+
+def ob_szubienice(sc):      # pomnik X. Dunikowskiego z 1954 r.: dwa granitowe pylony na cokolach, miedzy nimi schody; strona z rzezbami do widza
+    rng = np.random.default_rng(54); gr = (168, 166, 160); gp = _granit(sc, rng, gr, "granit-j"); gc = _granit(sc, rng, (108, 110, 113), "granit-c", 1.6, 1.2)
+    js = B.solid(sc, (222, 218, 207)); rz = B.solid(sc, (196, 193, 184)); ce = B.solid(sc, (146, 144, 139)); st = sc.texture(T.weather(Image.new("RGB", (200, 200), (150, 148, 142)), rng, dirt=.35), wrap=True, key="stopien")
+    pk = Image.new("RGB", (320, 320), (74, 76, 78)); d = ImageDraw.Draw(pk)
+    for i in range(8):
+        for j in range(8): k = int(rng.integers(-9, 10)); d.rectangle([i * 40, j * 40, i * 40 + 40, j * 40 + 40], fill=(88 + k, 86 + k, 80 + k), outline=(50, 49, 46), width=3)
+    _pokr(sc, sc.texture(T.weather(pk, rng, dirt=0, streaks=False), wrap=True, key="chodnik-p"), (0, 0, 19.2, 9.6, .02))
+    for i in range(6): G.box(sc, 6.0, 1.9, .25 * i, 13.2, 8.6 - .48 * i, .25 * (i + 1), st, tile=3)          # schody i podest miedzy cokolami
+    for a in (5.9, 12.7): G.box(sc, a, 6.3, 0, a + .6, 8.9, .95, gc, tile=4.8)
+    for x0 in (.4, 13.2): G.box(sc, x0, 1.5, 0, x0 + 5.6, 6.4, 3.0, gc, tile=4.8); G.box(sc, x0 - .08, 1.42, 3.0, x0 + 5.68, 6.48, 3.14, ce)
+    z0, z1 = 3.14, 14.9
+    def plask(d, q):                                       # pylon wschodni: sceny wojny i pokoju
+        W, H = 3.7, z1 - z0; lin = (92, 91, 88); jas = (196, 194, 186); P = lambda x, z: (x * PPM, (H - z) * PPM)
+        for z in np.arange(0, H, .75): d.line([P(0, z), P(W, z)], fill=(136, 134, 129), width=3)
+        for k in range(16): z = .75 * k; [d.line([P(x, z), P(x, z + .75)], fill=(140, 138, 133), width=3) for x in ((1.2, 2.5) if k % 2 else (.6, 1.9, 3.1))]
+        def pas(pts, w=7): d.line([P(x + .05, z - .05) for x, z in pts], fill=jas, width=w, joint="curve"); d.line([P(*p) for p in pts], fill=lin, width=w, joint="curve")
+        pas([(.25, 1.5), (.9, 2.5), (3.4, 1.1), (3.1, .35), (1.0, .4), (.25, 1.5)], 9); pas([(1.3, 2.35), (1.6, 3.0), (2.5, 2.7), (2.5, 1.7)], 9); pas([(2.5, 2.6), (3.55, 2.9)], 10)   # czolg
+        for x, z, r in ((.85, 1.45, .36), (1.5, 1.1, .32), (2.1, .9, .3), (2.65, .72, .27)): d.ellipse([*P(x - r, z + r), *P(x + r, z - r)], outline=lin, width=8); d.ellipse([*P(x - r * .4, z + r * .4), *P(x + r * .4, z - r * .4)], fill=lin)
+        for k in range(5): pas([(.3, 3.6 + .28 * k), (1.7, 3.95 + .28 * k), (3.4, 3.5 + .28 * k)], 6)                          # skiby pola
+        pas([(.5, 5.2), (3.2, 5.5)], 9); pas([(.5, 5.2), (.35, 5.7), (.9, 5.55)], 7); pas([(.6, 6.1), (3.3, 6.1)], 8)             # karabiny
+        for x in np.arange(.6, 3.3, .42): pas([(x, 6.5), (x + .15, 7.6)], 6)                                                    # snopy
+        pas([(.5, 8.1), (1.2, 9.0), (1.9, 8.1)], 7); pas([(2.0, 8.1), (2.0, 9.5), (2.5, 9.5), (2.5, 8.1)], 7); pas([(2.8, 8.1), (2.8, 9.1), (3.2, 9.1), (3.2, 8.1)], 7); pas([(.4, 8.05), (3.4, 8.05)], 8)   # domy i kominy
+    tx = _scianka(sc, 3.7, z1 - z0, gr, plask); xa = 14.15
+    G.box(sc, xa, 2.7, z0, xa + 3.7, 5.4, z1 - 1.3, gp, tile=4.8); G.box(sc, xa - .12, 2.6, z1 - 1.3, xa + 3.82, 5.55, z1, gp, tile=4.8)
+    G.box(sc, xa, 5.4, z0, xa + 3.7, 5.52, z1 - 1.3, {"s": tx, "e": ce, "n": None, "w": ce, "t": js})
+    xb = 1.35                                              # pylon zachodni: zolnierz wykuty pod nawisem
+    G.box(sc, xb, 2.5, z0, xb + 3.7, 4.2, z1 - 1.5, gp, tile=4.8); G.box(sc, xb - .12, 2.4, z1 - 1.5, xb + 3.82, 5.95, z1, gp, tile=4.8)
+    G.box(sc, xb + 3.0, 4.2, z0, xb + 3.7, 4.9, z1 - 1.5, gp, tile=4.8); G.box(sc, xb + .3, 4.2, z0, xb + 3.0, 5.9, z0 + 1.0, gp, tile=4.8)
+    c = xb + 1.6; z = z0 + 1.0
+    def bryla(x, y, r0, r1, za, zb, t=rz, sp=1.0, n=10):     # sciety stozek o splaszczonym rzucie
+        a = np.linspace(0, 2 * np.pi, n + 1)
+        for i in range(n):
+            u = (a[i] + a[i + 1]) / 2; p = [(x + r0 * np.cos(a[i]), y + sp * r0 * np.sin(a[i]), za), (x + r0 * np.cos(a[i + 1]), y + sp * r0 * np.sin(a[i + 1]), za), (x + r1 * np.cos(a[i + 1]), y + sp * r1 * np.sin(a[i + 1]), zb), (x + r1 * np.cos(a[i]), y + sp * r1 * np.sin(a[i]), zb)]
+            G.poly(sc, p, t, (-np.sin(u), np.cos(u), 0), (0, 0, 1), 3, hint=(np.cos(u), np.sin(u), .15))
+        G.poly(sc, [(x + r1 * np.cos(v), y + sp * r1 * np.sin(v), zb) for v in a[:-1]], t, (1, 0, 0), (0, 1, 0), 3, hint=(0, 0, 1))
+    for s in (-1, 1): G.box(sc, c + s * .48 - .3, 4.5, z, c + s * .48 + .3, 5.6, z + .32, ce); bryla(c + s * .48, 4.85, .36, .42, z + .25, z + 1.7, ce); bryla(c + s * .45, 4.85, .44, .5, z + 1.7, z + 3.0)     # buty, nogi
+    bryla(c, 4.85, 1.12, .88, z + 2.7, z + 4.2, rz, .62); bryla(c, 4.85, .92, .92, z + 4.15, z + 4.38, ce, .64); bryla(c, 4.85, .88, 1.16, z + 4.38, z + 6.3, rz, .6); bryla(c, 4.85, 1.16, .45, z + 6.3, z + 6.75, rz, .6)
+    for s in (-1, 1): bryla(c + s * 1.16, 4.9, .24, .32, z + 3.2, z + 6.3, rz, 1, 8); bryla(c + s * 1.16, 4.95, .22, .22, z + 2.85, z + 3.2, js, 1, 8)
+    bryla(c, 4.95, .34, .4, z + 6.7, z + 7.1, js); bryla(c, 4.95, .42, .42, z + 7.1, z + 7.75, js); bryla(c, 4.95, .62, .5, z + 7.7, z + 7.95, ce); bryla(c, 4.95, .5, .2, z + 7.95, z + 8.3, ce)
+    G.box(sc, c + .95, 5.3, z + 1.1, c + 1.1, 5.45, z + 7.2, ce)   # karabin przy boku
+    return {"tiles": [6, 3]}
+
+
+def ob_planetarium(sc):     # Planetarium Lotow Kosmicznych (1973) i BWA: wg zdjec z lat 70. z Archiwum Panstwowego w Olsztynie; wejscie, schody i plac od zachodu, skrzydla BWA od wschodu i poludnia.
+    # Modelowane frontem ku +x, na koncu odbijane do prawdziwego polozenia (x -> 54,8 - x) i podnoszone o Hb (schody przed wejsciem rysuje plan miasta)
+    rng = np.random.default_rng(73); bet = (206, 203, 194); be = sc.texture(T.weather(Image.new("RGB", (200, 200), bet), rng, dirt=.4), wrap=True, key="beton-j"); dk = B.solid(sc, (46, 44, 43)); gz = B.solid(sc, (152, 149, 141))
+    pa = sc.texture(T.weather(Image.new("RGB", (200, 200), (112, 111, 108)), rng, dirt=0, streaks=False), wrap=True, key="zwir-d"); blacha = B.solid(sc, (134, 136, 138)); sch = B.solid(sc, (162, 159, 151))
+    im = Image.new("RGB", (300, 300), (150, 140, 122)); d = ImageDraw.Draw(im)                                              # parter z kamiennych plytek
+    for j in range(12):
+        for i in range(-1, 7): k = int(rng.integers(-16, 17)); d.rectangle([i * 50 + (j % 2) * 25, j * 25, i * 50 + (j % 2) * 25 + 50, j * 25 + 25], fill=(146 + k, 136 + k, 118 + k), outline=(98, 91, 79), width=2)
+    ka = sc.texture(im, wrap=True, key="kamien-p")
+    def zal(L):                                            # drewniane zaluzje pierwszego pietra, za nimi swiatlo
+        def r(d, q):
+            for x in np.arange(0, L, 1.55): q(x + .1, .2, x + 1.45, 3.1, (214, 150, 76) if rng.random() < .55 else (34, 32, 33))
+            for z in np.arange(.08, 3.3, .27): q(0, z, L, z + .17, (92, 72, 58)); q(0, z + .13, L, z + .17, (140, 114, 92))
+            for x in np.arange(0, L + .1, 3.1): q(x, 0, x + .07, 3.3, (60, 50, 43))
+        return _scianka(sc, L, 3.3, (36, 32, 31), r)
+    def pasmo(L, h, a, b, pr=.65):                          # pas okien w jasnej scianie
+        def r(d, q):
+            q(.5, a, L - .5, b, (226, 223, 213)); n = max(1, round((L - 1) / 1.5)); w = (L - 1) / n
+            for k in range(n): x = .5 + k * w; q(x + .07, a + .07, x + w - .07, b - .07, (228, 178, 106) if rng.random() < pr else (58, 68, 80)); q(x + .07, b - .55, x + w - .07, b - .48, (226, 223, 213))
+        return _scianka(sc, L, h, bet, r)
+    # wzgorze: nasyp pod skrzydlami, opada na poludnie i wschod, plotek z kamienia u dolu
+    zi = sc.texture(T.weather(Image.new("RGB", (256, 256), (50, 64, 36)), rng, dirt=0, streaks=False), wrap=True, key="skarpa-g"); pl = sc.texture(T.weather(Image.new("RGB", (256, 256), (136, 132, 122)), rng, dirt=0, streaks=False), wrap=True, key="plyty-d"); hz = 3.3
+    Hb = 3.6; _pokr(sc, zi, (-6, 0, 54.8, 70.4, .03 - Hb)); nz = -2.7; ty = 31.0; gx, gy, dx, dy = 44.6, 63.6, 50.4, 69.6
+    G.poly(sc, [(0, ty, hz), (gx, ty, hz), (gx, gy, hz), (0, gy, hz)], pl, (1, 0, 0), (0, 1, 0), 4, hint=(0, 0, 1))
+    G.poly(sc, [(0, gy, hz), (gx, gy, hz), (dx, dy, nz), (0, dy, nz)], zi, (1, 0, 0), (0, 1, 0), 6, hint=(0, .4, 1)); G.poly(sc, [(gx, ty, hz), (dx, ty, nz), (dx, dy, nz), (gx, gy, hz)], zi, (0, 1, 0), (1, 0, 0), 6, hint=(.4, 0, 1))
+    km = sc.texture(_kamienie(rng), wrap=True, key="mur-k"); G.box(sc, -5.6, dy, -Hb, dx + .6, dy + .6, nz + .35, km, tile=3); G.box(sc, dx, ty + 1, -Hb, dx + .6, dy + .6, nz + .35, km, tile=3); G.box(sc, -6, .6, -Hb, -5.4, dy + .6, nz + .35, km, tile=3)
+    G.poly(sc, [(0, .8, hz), (0, gy, hz), (-5.4, dy, nz), (-5.4, .8, nz)], zi, (0, 1, 0), (1, 0, 0), 6, hint=(-.4, 0, 1)); G.poly(sc, [(0, gy, hz), (0, dy, nz), (-5.4, dy, nz)], zi, (1, 0, 0), (0, 1, 0), 6, hint=(0, .4, 1)); G.poly(sc, [(0, .8, hz), (19, .8, hz), (19, 33, hz), (0, 33, hz)], pl, (1, 0, 0), (0, 1, 0), 4, hint=(0, 0, 1))
+    gl = [B.solid(sc, c) for c in ((158, 153, 142), (138, 133, 124), (174, 168, 155))]; kz = [B.solid(sc, c) for c in ((44, 66, 40), (54, 78, 46), (70, 84, 42), (92, 78, 38))]
+    for k in range(190):                                   # glazy i krzewinki na skarpie
+        if k > 120: y, t = rng.uniform(2, 68), rng.uniform(.08, .95); x = -5.4 * t
+        elif k % 3: x, t = rng.uniform(1, 47), rng.uniform(.08, .95); y = gy + t * (dy - gy)
+        else: y, t = rng.uniform(ty + 2, 66), rng.uniform(.08, .95); x = gx + t * (dx - gx)
+        z = hz - t * (hz - nz); r = rng.uniform(.25, .6)
+        if rng.random() < .5: G.pyramid(sc, x, y, z - .1, r, r * 1.0, gl[rng.integers(3)], n=6, rot=rng.uniform(0, 3))
+        else: G.cylinder(sc, x, y, r * 1.15, z - .2, z + r * .8, kz[rng.integers(4)], kz[rng.integers(4)], n=7); G.pyramid(sc, x, y, z + r * .8, r * 1.15, r * .6, kz[rng.integers(4)], n=7)
+    # korpus: cofniety parter z kamienia, nad nim wysunieta plyta, zaluzje i plaski dach
+    X0, X1, Y0, Y1 = 19.0, 50.6, .8, 31.2; w0 = 49.7; hp, hz1, hz2, hd = 4.1, 5.4, 8.7, 9.25; yt = 22.4    # yt: koniec zaluzji, dalej taras
+    def wej(d, q):                                         # od lewej = od poludnia
+        L = Y1 - Y0; q(0, 0, L, .25, (104, 98, 88)); a = L - 15.6; q(a, .25, a + 7.0, 3.45, (226, 222, 210))
+        for k in range(5): q(a + .1 + 1.38 * k, .3, a + 1.36 + 1.38 * k, 2.4, (226, 176, 104)); q(a + .1 + 1.38 * k, 2.52, a + 1.36 + 1.38 * k, 3.35, (232, 186, 116))
+        for k in (1, 2, 3): q(a + .72 + 1.38 * k, .3, a + .76 + 1.38 * k, 2.1, (70, 66, 60))
+        f = T.font(T.FONT_B, 1.0 * PPM)
+        for s, x in (("BWA", a - 4.6), ("PLANETARIUM", a + 7.2)): d.text((x * PPM + 2, .95 * PPM + 4), s, font=f, fill=(60, 54, 46)); d.text((x * PPM, .95 * PPM), s, font=f, fill=(230, 196, 138))
+    G.box(sc, X0, Y0 + 1, -Hb, X1, Y1 + 4, 0, ka, tile=5); G.box(sc, X1 - 1, 4.9, -Hb, 54.8, 22.0, 0, sch)
+    L = Y1 - Y0; im = Image.new("RGB", (int(L * PPM), int(4.1 * PPM))); d = ImageDraw.Draw(im)
+    for j in range(0, im.size[1], 25):
+        for i in range(-50, im.size[0], 50): k = int(rng.integers(-16, 17)); o = (j // 25 % 2) * 25; d.rectangle([i + o, j, i + o + 50, j + 25], fill=(146 + k, 136 + k, 118 + k), outline=(98, 91, 79), width=2)
+    wej(d, lambda a, b, c, e, f, **k: d.rectangle([a * PPM, (4.1 - e) * PPM, c * PPM, (4.1 - b) * PPM], fill=f, **k))
+    G.box(sc, X0, Y0 + 1.5, 0, w0, Y1, hp, {"n": dk, "e": sc.texture(im), "s": ka, "w": dk, "t": None})
+    G.box(sc, X0, Y0, hp, X1, Y1, hz1, be, tile=5); G.box(sc, X0 + .4, Y0 + .3, hp - .12, X1 - .3, Y1, hp, dk)
+    for y in (3.5, 9, 15, 21): G.box(sc, w0 + .4, y, hp - .18, X1 - .5, y + .8, hp - .1, _swiatlo(sc))
+    G.box(sc, X0, Y0 + .1, hz1, X1 - .15, yt, hz2, {"n": dk, "e": zal(yt - Y0 - .1), "s": be, "w": dk, "t": None}, )
+    G.box(sc, X0, yt, hz1 - 1.0, 43.6, Y1, hz2, {"n": dk, "e": pasmo(Y1 - yt, hz2 - hz1 + 1, 1.0, 3.2, .8), "s": be, "w": dk, "t": None})     # za tarasem
+    for y in (25.3, 28.2, 31.0): G.box(sc, X1 - .7, y - .1, hz1, X1 - .5, y + .1, hz2, dk)
+    G.box(sc, X0 - .2, Y0 - .2, hz2, X1 + .15, Y1 + .3, hd, {"n": be, "e": be, "s": be, "w": be, "t": None}, tile=5); G.box(sc, X1 - .1, Y0 - .3, hd - .1, X1 + .25, Y1 + .4, hd + .08, dk); _pokr(sc, pa, (X0 - .2, Y0 - .2, X1 + .1, Y1 + .3, hd)); G.box(sc, X0, Y1 + .2, hd - .1, X1 + .25, Y1 + .4, hd + .08, dk)
+    for x, y, w in ((21, 4, 1.2), (22, 27, 1.6), (46, 27, .9), (26, 28, .7), (47, 3, .7), (21, 20, .8)): G.box(sc, x, y, hd, x + w, y + w * .8, hd + .8, blacha)
+    for i in range(9): G.box(sc, X1 - 3.2, Y1 + .1 + .42 * i, -Hb, X1 - .9, Y1 + .52 + .42 * i, 4.6 - .3 * i, sch)    # schodki z tarasu na skarpe
+    G.box(sc, X1 - .9, Y1, -Hb, X1 - .7, Y1 + 4, 4.1, be, tile=5)
+    # kopula 15 m z plaskich plyt na zebrach
+    cx, cy, R, n, m = 35.5, 12.6, 7.9, 18, 6; zs = hd - .2
+    sz = [sc.texture(T.weather(Image.new("RGB", (160, 160), c), rng, dirt=.3)) for c in ((190, 190, 186), (178, 179, 177), (200, 199, 193), (170, 171, 170))]; zb = B.solid(sc, (116, 116, 115))
+    G.cylinder(sc, cx, cy, R + .25, hd, hd + 1.0, be, zb, n=n); a = np.linspace(0, 2 * np.pi, n + 1); th = np.linspace(-.02, np.pi / 2, m + 1); pk = lambda t, h, r=R: (cx + r * np.cos(h) * np.cos(t), cy + r * np.cos(h) * np.sin(t), zs + 1.0 + r * 1.06 * np.sin(h))
+    for j in range(m):
+        for i in range(n):
+            u, w = (a[i] + a[i + 1]) / 2, (th[j] + th[j + 1]) / 2; hn = (np.cos(u) * np.cos(w), np.sin(u) * np.cos(w), np.sin(w)); q = [pk(a[i], th[j]), pk(a[i + 1], th[j]), pk(a[i + 1], th[j + 1]), pk(a[i], th[j + 1])]
+            if j == m - 1: q = q[:3]
+            G.poly(sc, q, sz[int(rng.integers(4))], (-np.sin(u), np.cos(u), 0), (0, 0, 1), 3, hint=hn)
+            e = .016; G.poly(sc, [pk(a[i] - e / max(np.cos(th[j]), .12), th[j], R + .05), pk(a[i] + e / max(np.cos(th[j]), .12), th[j], R + .05), pk(a[i] + e / max(np.cos(th[j + 1]), .12), th[j + 1], R + .05), pk(a[i] - e / max(np.cos(th[j + 1]), .12), th[j + 1], R + .05)], zb, (1, 0, 0), (0, 0, 1), 3, hint=hn)
+            if j: G.poly(sc, [pk(a[i], th[j] - .013, R + .04), pk(a[i + 1], th[j] - .013, R + .04), pk(a[i + 1], th[j] + .013, R + .04), pk(a[i], th[j] + .013, R + .04)], zb, (1, 0, 0), (0, 0, 1), 3, hint=hn)
+    # parterowe skrzydla BWA dookola atrium
+    def skrz(x0, y0, x1, y1, h, s=None, e=None, w=None):
+        G.box(sc, x0, y0, hz, x1, y1, h, {"n": be, "e": e or be, "s": s or be, "w": w or be, "t": None}, tile=None); _pokr(sc, pa, (x0, y0, x1, y1, h))
+        for b in ((x0 - .1, y0 - .1, x1 + .1, y0 + .25), (x0 - .1, y1 - .25, x1 + .1, y1 + .1), (x0 - .1, y0, x0 + .25, y1), (x1 - .25, y0, x1 + .1, y1)): G.box(sc, b[0], b[1], h, b[2], b[3], h + .35, gz)
+    hs = 7.3; Hs = hs - hz; kol = [(66, 150, 70), (30, 70, 190), (28, 160, 170), (214, 120, 150), (226, 150, 50), (160, 196, 60), (70, 130, 214), (40, 50, 130)]
+    def knapp(d, q):                                       # kompozycja S. Knappa: 205 emaliowanych blach w kola i polkule
+        q(1.0, .25, 15.6, 3.7, (96, 99, 101)); H = Hs; sc_ = lambda c: tuple(int(v * .55) for v in c)
+        for x in np.arange(1.0, 15.7, .73): q(x, .25, x + .03, 3.7, (124, 128, 128))
+        for z in np.arange(.25, 3.8, .69): q(1.0, z, 15.6, z + .03, (124, 128, 128))
+        for i in range(20):
+            for j in range(5):
+                if rng.random() < .1: continue
+                r = .27; x, z = 1.0 + .73 * (i + .5), .25 + .69 * (j + .5); a_, b_, c_ = rng.permutation(len(kol))[:3]
+                if rng.random() < .16 and i < 19 and j < 4: r = .64; x += .36; z += .34
+                for f, c in ((1, kol[a_]), (.68, (236, 238, 226) if rng.random() < .4 else kol[b_]), (.36, kol[c_])): d.ellipse([(x - r * f) * PPM, (H - z - r * f) * PPM, (x + r * f) * PPM, (H - z + r * f) * PPM], fill=sc_(c))
+    skrz(.4, ty + 1.2, 15.4, 62.4, hs, _scianka(sc, 15, Hs, bet, lambda d, q: [(q(x, 1.0, x + 2.2, 2.7, (226, 223, 213)), q(x + .1, 1.1, x + 1.05, 2.6, (228, 178, 106) if k != 1 else (58, 68, 80)), q(x + 1.15, 1.1, x + 2.1, 2.6, (228, 178, 106) if k else (58, 68, 80))) for k, x in enumerate((1.4, 6.2, 11))]), None, pasmo(61.2 - ty, Hs, 1.1, 3.0)); skrz(.4, 1.0, 18.9, ty + 1.2, hs, None, None, pasmo(ty + .2, Hs, 1.1, 3.0, .5))
+    G.box(sc, 15.4, 33.5, hz, 15.55, 50.2, hs, be); G.wall(sc, (15.6, 33.5), (15.6, 50.2), hz, hs, _scianka(sc, 16.7, Hs, (112, 110, 106), knapp), flags=F_EMISSIVE)   # podswietlona reflektorem
+    skrz(15.4, 51.0, 43.4, 62.4, hs, pasmo(28, Hs, 1.1, 3.0), pasmo(11.4, Hs, 1.1, 3.0)); skrz(34.0, ty + .4, 43.4, 51.0, hs, None, pasmo(20 - .4, Hs, 1.1, 3.0))
+    for y in np.arange(48.4, 51, .62): G.box(sc, 15.6, y, hs + .1, 34, y + .14, hs + .32, sch)                                  # betonowa pergola
+    G.cylinder(sc, 25, 41.5, 3.0, hz, hz + .06, blacha, B.solid(sc, (120, 121, 122)), n=20)
+    for x, y, r in ((25, 42.3, .75), (23.4, 40.6, .45), (26.9, 40.4, .45)):   # kamienne kule
+        for k in range(5): h0, h1 = np.pi * k / 5 - np.pi / 2, np.pi * (k + 1) / 5 - np.pi / 2; zz = hz + r; [G.poly(sc, [(x + r * np.cos(h) * np.cos(t), y + r * np.cos(h) * np.sin(t), zz + r * np.sin(h)) for t, h in ((u, h0), (u + .63, h0), (u + .63, h1), (u, h1))], gl[2], (1, 0, 0), (0, 0, 1), 2, hint=(np.cos(u + .3) * np.cos((h0 + h1) / 2), np.sin(u + .3) * np.cos((h0 + h1) / 2), np.sin((h0 + h1) / 2))) for u in np.arange(0, 6.28, .63)]
+    for x, y, s in ((31.3, 34.6, 1.0), (18.2, 35, .6)):       # srebrny swierk i krzewy w atrium
+        for k in range(5): G.pyramid(sc, x, y, hz + .6 + 1.5 * s * k, (2.1 - .36 * k) * s, 2.3 * s, B.solid(sc, [(70, 92, 92), (62, 84, 86)][k % 2]), n=9, rot=.3 * k)
+    for k in range(16): x, y = (rng.uniform(17, 33), rng.uniform(33, 35.4)) if k % 2 else (rng.uniform(30.5, 33.2), rng.uniform(35, 47)); r = rng.uniform(.45, .85); G.cylinder(sc, x, y, r, hz, hz + r * .9, kz[k % 4], None, n=7); G.pyramid(sc, x, y, hz + r * .9, r, r * .7, kz[(k + 1) % 4], n=7)
+    for k in range(16): x, y, q = rng.uniform(51.8, 54), rng.uniform(33, 69), rng.uniform(.4, .9); G.cylinder(sc, x, y, q, -Hb, -Hb + q * .6, kz[k % 4], None, n=7); G.pyramid(sc, x, y, -Hb + q * .6, q, q * .7, kz[(k + 1) % 4], n=7)
+    _pokr(sc, _granit(sc, rng, (88, 86, 81), "plyty-c", 1.2, .6), (51, .5, 54.8, 30, .05 - Hb))
+    f = lambda v: np.array([54.8 - v[0], v[1], v[2] + Hb]); sc.V = [[f(q[0]), f(q[2]), f(q[1])] for q in sc.V]; sc.UV = [[u[0], u[2], u[1]] for u in sc.UV]; sc.HINT = [(-h[0], h[1], h[2]) for h in sc.HINT]
+    return {"tiles": [19, 22]}
+
+
+def ob_murp(sc):            # niski murek z granitowych plyt miedzy placem Dunikowskiego a aleja, za nim jalowce
+    rng = np.random.default_rng(55); g = _granit(sc, rng, (150, 148, 143), "granit-m", 1.6, .8); c = B.solid(sc, (128, 127, 123)); kz = [B.solid(sc, v) for v in ((40, 64, 44), (48, 74, 48), (36, 56, 42))]
+    G.box(sc, .2, .5, 0, 25.4, 1.1, .75, g, tile=4.8); G.box(sc, .1, .42, .75, 25.5, 1.18, .88, c)
+    for k in range(34): x, y = .8 + .73 * k + rng.uniform(-.2, .2), rng.uniform(1.9, 2.6); r = rng.uniform(.45, .7); G.cylinder(sc, x, y, r, 0, .45, kz[k % 3], None, n=8); G.pyramid(sc, x, y, .45, r, .45, kz[(k + 1) % 3], n=8, rot=.4)
+    return {"tiles": [8, 1]}
+
+
 def kam(orient, seed):      # waska dzialka 4x3: jedna albo dwie wyzsze kamienice srodmiejskie
     def f(sc):
         rng = np.random.default_rng(seed)
@@ -1308,7 +1465,7 @@ def bez_dodatkow(f):        # bez graffiti i bez ladowiska na dachu szpitala
 
 
 for _n, _f in (("kosciol", ob_kosciol), ("szpital", ob_szpital), ("komenda", ob_komenda), ("ratusz", ob_ratusz),
-               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("basteja", ob_basteja), ("murz_h", ob_murz(12, 1)), ("murz_v", ob_murz(1, 7)), ("przygrodek", ob_przygrodek), ("amfi", ob_amfi), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", ob_dworzec), ("pks", ob_pks), ("biurowiec", ob_biurowiec), ("taxi", ob_taxi), ("przyst", ob_przyst), *[(f"peronw{k}", ob_peronw(k)) for k in range(4)], *[(k, ob_wagon(k)) for k in ("en57a", "en57b", "en57c", "eu07", "wagon")], *[(f"autobus{k}", ob_autobus(k)) for k in range(3)], ("wiatapks", ob_wiatapks), *[(f"stoisko{k}", ob_stoisko(k)) for k in range(5)], ("stadion", ob_stadion), ("kasa", ob_kasa), ("gazeta", ob_gazeta), ("katedra", ob_katedra), ("ewang", ob_ewang), *[(f"rynv{k}", ob_ryn("v", k, 3)) for k in range(6)], *[(f"rynh{k}", ob_ryn("h", k + 1, 3)) for k in range(3)], ("staromiejska", ob_ryn("h", 3, 5, "RESTAURACJA STAROMIEJSKA")), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
+               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("basteja", ob_basteja), ("murz_h", ob_murz(12, 1)), ("murz_v", ob_murz(1, 7)), ("przygrodek", ob_przygrodek), ("amfi", ob_amfi), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", ob_dworzec), ("pks", ob_pks), ("biurowiec", ob_biurowiec), ("taxi", ob_taxi), ("szubienice", ob_szubienice), ("murp", ob_murp), ("planetarium", ob_planetarium), ("przyst", ob_przyst), *[(f"peronw{k}", ob_peronw(k)) for k in range(4)], *[(k, ob_wagon(k)) for k in ("en57a", "en57b", "en57c", "eu07", "wagon")], *[(f"autobus{k}", ob_autobus(k)) for k in range(3)], ("wiatapks", ob_wiatapks), *[(f"stoisko{k}", ob_stoisko(k)) for k in range(5)], ("stadion", ob_stadion), ("kasa", ob_kasa), ("gazeta", ob_gazeta), ("katedra", ob_katedra), ("ewang", ob_ewang), *[(f"rynv{k}", ob_ryn("v", k, 3)) for k in range(6)], *[(f"rynh{k}", ob_ryn("h", k + 1, 3)) for k in range(3)], ("staromiejska", ob_ryn("h", 3, 5, "RESTAURACJA STAROMIEJSKA")), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
     JOBS["ob_" + _n] = (bez_dodatkow(_f), "ob", None)
 for _o in ("h", "v"):
     for _s in range(4):
