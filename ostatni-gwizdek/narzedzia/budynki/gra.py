@@ -337,6 +337,39 @@ def stadium(sc):
     return {}
 
 
+# ------------------------------------------------------------ bloki z wielkiej plyty na dzialce 7x3
+# szary beton ginie w nocy, wiec bloki dostaja jasniejsza poswiate niz kamienice
+BLOK_NIGHT = dict(sun=(-0.05, 0.6, 0.9), sun_col=(0.46, 0.48, 0.56), sky_col=(0.52, 0.54, 0.64))
+BLOK_D = 8.4    # glebokosc; reszta dzialki to balkony i schody
+
+
+def blok(orient, seed, floors=5, mural=False):
+    def f(sc):
+        w0, b0 = T.weather, G.box
+        h = 1.2 + floors * 2.8 + 1
+
+        def weather(img, rng, dirt=0.3, **k):   # brud nie gasi zapalonych szyb
+            o = w0(img, rng, dirt=min(0.75, dirt * 1.4), **k)
+            a = np.asarray(img.convert("RGB")).astype(int)
+            lit = (a[..., 0] >= 248) & (a[..., 1] > 150) & (a[..., 0] - a[..., 2] > 90)
+            return Image.composite(img.convert("RGB"), o.convert("RGB"), Image.fromarray((lit * 255).astype(np.uint8)))
+
+        def box(s, x0, y0, z0, x1, y1, z1, *a, **k):   # niskie bloki nie mialy wind
+            if floors <= 5 and abs(z1 - (h + 2.6)) < 1e-6:
+                return
+            return b0(s, x0, y0, z0, x1, y1, z1, *a, **k)
+        T.weather, G.box = weather, box
+        try:
+            X.blok(sc, np.random.default_rng(seed), 0, 0, L=LW, Dp=BLOK_D, floors=floors, entrances=2, mural=mural)
+        finally:
+            T.weather, G.box = w0, b0
+        if orient == "v":   # obrot: front z poludnia na wschod
+            sc.V = [[(p[1], LW - p[0], p[2]) for p in q] for q in sc.V]
+            sc.HINT = [(n[1], -n[0], n[2]) if n is not None else None for n in sc.HINT]
+        return {}
+    return f
+
+
 # ------------------------------------------------------------ render
 JOBS = {}
 for o in ("h", "v"):
@@ -344,6 +377,11 @@ for o in ("h", "v"):
         JOBS[f"house_{o}{s}"] = (house(o, 100 + s * 7 + (o == "v") * 50), "lot", o)
     JOBS[f"shop_{o}"] = (shop(o, 3 if o == "h" else 4), "lot", o)
     JOBS[f"pub_{o}"] = (pub_lot(o, 5 if o == "h" else 6), "lot", o)
+JOBS["blok_h0"] = (blok("h", 7), "lot", "h")
+JOBS["blok_h1"] = (blok("h", 5, mural=True), "lot", "h")
+JOBS["blok_v0"] = (blok("v", 9), "lot", "v")
+JOBS["blok_v1"] = (blok("v", 12), "lot", "v")
+JOBS["blok_w"] = (blok("h", 11, floors=11), "lot", "h")   # wiezowiec, 10 pieter
 JOBS["station"] = (station, "station", None)
 JOBS["stadium"] = (stadium, "stadium", None)
 
@@ -359,7 +397,7 @@ def run(name):
         img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=0.8,
                      sun=(-0.3, 0.4, 1.0), sun_col=(0.78, 0.80, 0.82), sky_col=(0.26, 0.29, 0.38), info=info)
     else:
-        img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=ZS, info=info, **NIGHT)
+        img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=ZS, info=info, **(BLOK_NIGHT if name.startswith("blok") else NIGHT))
     img = grade(img, sat=0.9, contrast=1.05, warm=(1.0, 1.0, 1.0))
     a = np.asarray(img.getchannel("A"))
     ys, xs = np.nonzero(a > 6)
