@@ -1,5 +1,5 @@
 // Mapa postepu: tnie widok calego miasta z gry na kafle i zapisuje dane (adresy, zakresy). Uzycie: node zrob.js katalog_wyjsciowy
-const {chromium}=require('playwright'),fs=require('fs'),path=require('path');const out=process.argv[2],Q=.18,K=512;
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');const out=process.argv[2],Q=.18,K=1024;
 (async()=>{fs.mkdirSync(out+'/kafle',{recursive:true});const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>console.log('BLAD',e.message));
 await p.goto('file://'+path.resolve(__dirname,'../../index.html'));await p.waitForFunction(()=>window.__game&&__game.SPR.flame,null,{timeout:60000});
 const d=await p.evaluate(([Q,K])=>{const g=__game;g.startMission(0);window.C=g.plan(Q);

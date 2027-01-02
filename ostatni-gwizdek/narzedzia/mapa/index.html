@@ -62,7 +62,7 @@ const M=[
 ['Osiedla bloków',571,559,0,'sprawdz','Bloki pod prawdziwym kątem, w prostych liniach, wieżowce po 2, 3 i 4 klatki, numery domów. Przy Dworcowej 58 czarny żwirowy parking, dwa sklepiki i ścieżka do skrzyżowania.'],
 ['Podwórka kamienic i garaże',230,250,0,'plan','Bramy, oficyny, komórki, trzepaki i rzędy blaszaków za kamienicami.']
 ],ST={gotowe:'Gotowe',sprawdz:'Czeka na Twoje zatwierdzenie',plan:'Następne'};
-const $=i=>document.getElementById(i),m=$('m'),s=$('s'),SW=8202,SH=4101,K=512,KR=32*.18,OX=608*KR,P=(x,y)=>[(x-y)*KR+OX,(x+y)*KR/2],O=(X,Y)=>{const a=(X-OX)/KR,b=Y/KR*2;return[(a+b)/2,(b-a)/2]};
+const $=i=>document.getElementById(i),m=$('m'),s=$('s'),SW=8202,SH=4101,K=1024,KR=32*.18,OX=608*KR,P=(x,y)=>[(x-y)*KR+OX,(x+y)*KR/2],O=(X,Y)=>{const a=(X-OX)/KR,b=Y/KR*2;return[(a+b)/2,(b-a)/2]};
 let q=.1,X=0,Y=0,kafle=new Set,img=new Map,adr=[],zak=null,wyb=7,tu=null;
 $('c').style.cssText=`width:${SW}px;height:${SH}px`;s.style.width=SW+'px';
 const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),sc=document.createElementNS('http://www.w3.org/2000/svg','path');svg.setAttribute('width',SW);svg.setAttribute('height',SH);sc.setAttribute('vector-effect','non-scaling-stroke');svg.append(sc);s.append(svg);
