@@ -15,6 +15,7 @@ import geometry as G
 import buildings as B
 import pub
 import extra as X
+import herb
 from render import Scene, render, grade, ZF, F_EMISSIVE, F_DOUBLE
 
 pub.NAME = ""
@@ -477,7 +478,44 @@ def ob_brama(sc):           # Wysoka Brama: przejazd na osi N-S, blendy, schodko
     rt = sc.texture(T.roof_tiles(rng), wrap=True, key="dach")
     G.gable_roof(sc, 0, .8, W, D - .8, H, 6, rt, b, axis="y", ov=0)
     for y in (0, D - .8): _schodki(sc, 0, W, y, y + .8, H, 7, b, 5)
-    return {"tiles": [4, 3]}
+    X2, Y0, Y1, h = 18.6, .8, 8.2, 13.6        # nizsza przybudowka od wschodu, cztery kondygnacje, dach prostopadly do bramy
+    for k, (p, q) in B.faces_of(W, Y0, X2, Y1).items():
+        if k == "w": continue
+        L = float(np.hypot(q[0] - p[0], q[1] - p[1]))
+        G.wall(sc, p, q, 0, h, sc.texture(_cegla(L, h, rng, [(x, y, .8, 1.6) for y in (1.4, 4.6, 7.8, 10.8) for x in np.arange(1.3, L - .6, 2.0)], ostre=False)))
+    G.gable_roof(sc, W, Y0, X2, Y1, h, 4.6, rt, b, axis="x", ov=.1)
+    return {"tiles": [6, 3]}
+
+
+def ob_gazeta(sc):          # Dom "Gazety Olsztynskiej": czerwona cegla, odbudowany w 1989
+    rng = np.random.default_rng(61); W, D, H = 18.6, 12.2, 9.4; jas = (196, 178, 146)
+    def sciana(L, n, drzwi=False):
+        im = _cegla(L, H, rng); d = ImageDraw.Draw(im); px = lambda v: v * PPM
+        for y0 in (.0, 4.7, H - .55): d.rectangle([0, px(H - y0 - .42), px(L), px(H - y0)], fill=(112, 48, 36)); d.line([0, px(H - y0 - .42), px(L), px(H - y0 - .42)], fill=(190, 104, 76), width=3)
+        for x in np.arange(.3, L - .2, .62): d.rectangle([px(x), px(.98), px(x + .3), px(1.35)], fill=(108, 46, 34))       # zabki pod gzymsem
+        for f, y in enumerate((1.3, 5.7)):
+            for i in range(n):
+                x = L * (i + .5) / n; a, h = .62, 2.1
+                if drzwi and f == 0 and i == n // 2:
+                    d.rectangle([px(x - .95), px(H - 3.5), px(x + .95), px(H)], fill=jas); d.rectangle([px(x - .7), px(H - 3.2), px(x + .7), px(H)], fill=(70, 42, 28)); d.rectangle([px(x - .55), px(H - 3.0), px(x + .55), px(H - 2.3)], fill=(255, 214, 120)); d.line([px(x), px(H - 2.3), px(x), px(H)], fill=(30, 18, 14), width=3); continue
+                c = (255, 214, 120) if rng.random() < .4 else (34, 38, 50)
+                d.pieslice([px(x - a - .22), px(H - y - h - .62), px(x + a + .22), px(H - y - h + .5)], 180, 360, fill=(104, 42, 32))
+                d.rectangle([px(x - a), px(H - y - h), px(x + a), px(H - y)], fill=c, outline=(224, 216, 198), width=5)
+                d.line([px(x), px(H - y - h), px(x), px(H - y)], fill=(224, 216, 198), width=3); d.line([px(x - a), px(H - y - h * .66), px(x + a), px(H - y - h * .66)], fill=(224, 216, 198), width=3)
+                d.rectangle([px(x - a - .12), px(H - y), px(x + a + .12), px(H - y + .16)], fill=jas)
+        return sc.texture(im)
+    for k, (p, q) in B.faces_of(0, 0, W, D).items():
+        G.wall(sc, p, q, 0, H, sciana(float(np.hypot(q[0] - p[0], q[1] - p[1])), 7 if k in ("s", "n") else 4, k == "s"))
+    b = sc.texture(T.brick_wall(160, 160, rng, base=(150, 60, 42)), wrap=True, key="gazeta"); rt = sc.texture(T.roof_tiles(rng), wrap=True, key="dach")
+    G.gable_roof(sc, 0, 0, W, D, H, 6.4, rt, b, axis="x", ov=.3)
+    for x in (W * .22, W * .78):                         # lukarny od strony placu
+        G.box(sc, x - 1.0, D - 3.6, H + .8, x + 1.0, D - .9, H + 3.0, b); G.gable_roof(sc, x - 1.0, D - 4.6, x + 1.0, D - .9, H + 3.0, 1.1, rt, b, axis="y", ov=.1)
+        G.box(sc, x - .5, D - .92, H + 1.2, x + .5, D - .86, H + 2.6, sc.texture(Image.new("RGB", (8, 8), (255, 214, 120))))
+    c = W / 2; G.box(sc, c - 2.6, D - .7, H, c + 2.6, D, H + 2.6, b); _schodki(sc, c - 2.6, c + 2.6, D - .7, D, H + 2.6, 2.6, b, 4)       # szczyt nad wejsciem
+    G.box(sc, c - .6, D - .04, H + 1.0, c + .6, D + .03, H + 2.9, sc.texture(Image.new("RGB", (8, 8), (40, 44, 56))))
+    for x in (3.0, W - 3.0): G.box(sc, x - .5, D / 2 - .5, H + 4, x + .5, D / 2 + .5, H + 8.2, b)
+    G.box(sc, c - 1.5, D, 0, c + 1.5, D + .55, .32, B.solid(sc, (120, 116, 108)))
+    return {"tiles": [6, 4]}
 
 
 def ob_zamek(sc):           # zamek kapituly: dwa skrzydla, mur i okragla baszta na kwadratowej podstawie
@@ -568,6 +606,20 @@ def ob_urania2(sc):         # mala sala i zaplecze przy hali (niski pawilon od p
     return {"tiles": [14, 4]}
 
 
+def maska_napisu(t, rz=84):  # napis jako siatka 0/1, przyciety do liter
+    f = T.font(T.FONT_B, 200); im = Image.new("L", (int(f.getlength(t)) + 40, 300), 0); ImageDraw.Draw(im).text((20, 150), t, font=f, fill=255, anchor="lm")
+    im = im.crop(im.getbbox()); return np.asarray(im.resize((max(1, im.size[0] * rz // im.size[1]), rz))) > 127
+
+
+def litery(sc, m, ya, yb, x, z, h, lico, bok, gr=.55):  # przestrzenne litery stojace wzdluz y (ya = poczatek napisu, po lewej), licem na wschod
+    H, W = m.shape; u = (yb - ya) / W; v = h / H
+    for r in range(H):
+        k = np.flatnonzero(np.diff(np.r_[0, m[r].astype(int), 0]))
+        for a, b in zip(k[::2], k[1::2]):
+            G.box(sc, x, ya + b * u, z + h - (r + 1) * v, x + gr, ya + a * u, z + h - r * v, {"s": bok, "n": bok, "w": bok, "t": bok})
+            G.wall(sc, (x + gr, ya + b * u), (x + gr, ya + a * u), z + h - (r + 1) * v, z + h - r * v, lico, (b - a) / W, 1 / H, (a / W, 1 - (r + 1) / H), F_EMISSIVE)
+
+
 def ob_stadion(sc):         # trybuna kryta stadionu OSiR (1978): front na wschod, 4 dachy jak w obrysach planu, schody w brazowych balustradach
     rng = np.random.default_rng(78); L = 144.0
     S = lambda *c: B.solid(sc, c)
@@ -624,6 +676,18 @@ def ob_stadion(sc):         # trybuna kryta stadionu OSiR (1978): front na wscho
             G.poly(sc, [(8, y, h - 2.2), (xb - .3, y, h + up - 1.1), (xb - .3, y, h + up - .7), (8, y, h - .2)], slup, (1, 0, 0), (0, 0, 1), 2.0, flags=F_DOUBLE, hint=(0, 1, 0))
         for k in range(int((y1 - y0) / 11)):                     # lampy pod dachem
             y = y0 + 5.5 + k * 11; G.box(sc, 15.8, y, h + .1, 16.3, y + 1.6, h + .25, S(255, 232, 170), flags=F_EMISSIVE)
+    # na dachu: nazwa klubu z osobnych liter i tablica sponsora (marka Kormoran weszla na rynek w 1994)
+    rama = S(70, 74, 80)
+    def stelaz(y0, y1, x, z, h):                                  # slupki, zastrzaly i dwie belki za literami
+        for y in np.linspace(y0, y1, max(3, int((y1 - y0) / 4.5))):
+            G.box(sc, x - .5, y - .09, z - .5, x - .32, y + .09, z + h, rama)
+            G.poly(sc, [(x - 3.2, y - .07, z - .35), (x - 3.0, y - .07, z - .35), (x - .4, y - .07, z + h * .8), (x - .6, y - .07, z + h * .8)], rama, (1, 0, 0), (0, 0, 1), 2.0, flags=F_DOUBLE, hint=(0, 1, 0))
+        for k in (.12, .8): G.box(sc, x - .34, y0, z + h * k, x - .2, y1, z + h * k + .2, rama)
+    litery(sc, maska_napisu("STOMIL OLSZTYN"), 85.0, 38.6, 17.3, 15.0, 6.6, S(160, 164, 170), S(44, 84, 150)); stelaz(39, 85, 17.3, 14.3, 7.2)
+    hb = herb.herb(); m = np.asarray(hb.getchannel("A").resize((150, 150))) > 127; tl = Image.new("RGB", hb.size, (226, 196, 52)); tl.paste(hb, (0, 0), hb); tl = tl.point(lambda v: int(v * .5))
+    litery(sc, m, 96.2, 86.6, 17.3, 14.7, 13.6, sc.texture(tl), S(150, 128, 40), .3); stelaz(88.4, 94.4, 17.3, 14.3, 10.5)
+    im = herb.kormoran().point(lambda v: int(v * .74))
+    G.box(sc, 17.0, 99.2, 14.9, 17.25, 123.4, 21.6, rama); G.wall(sc, (17.3, 99.4), (17.3, 123.2), 15.1, 21.4, sc.texture(im), flags=F_EMISSIVE); stelaz(99.8, 122.8, 17.3, 13.9, 7.2)
     # szczyt poludniowy: sciana swietlicy klubowej (w latach 90. Muzeum Sportu) i schody na trybune
     im = T.concrete_panels(int(15 * PPM), int(5.2 * PPM), rng, color=(166, 162, 152)); d = ImageDraw.Draw(im); H = im.size[1]
     for x in (1.0, 3.4, 5.8): d.rectangle([x * PPM, H - 2.9 * PPM, (x + 1.9) * PPM, H - 1.1 * PPM], fill=(252, 216, 140) if x != 3.4 else (46, 54, 70), outline=(92, 62, 42), width=6); d.line([(x + .95) * PPM, H - 2.9 * PPM, (x + .95) * PPM, H - 1.1 * PPM], fill=(92, 62, 42), width=5)
@@ -694,7 +758,7 @@ def bez_dodatkow(f):        # bez graffiti i bez ladowiska na dachu szpitala
 
 
 for _n, _f in (("kosciol", ob_kosciol), ("szpital", ob_szpital), ("komenda", ob_komenda), ("ratusz", ob_ratusz),
-               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", dworzec), ("stadion", ob_stadion), ("kasa", ob_kasa), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
+               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", dworzec), ("stadion", ob_stadion), ("kasa", ob_kasa), ("gazeta", ob_gazeta), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
     JOBS["ob_" + _n] = (bez_dodatkow(_f), "ob", None)
 for _o in ("h", "v"):
     for _s in range(4):

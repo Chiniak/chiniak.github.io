@@ -8,7 +8,7 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 |---|---|---|
 | 1 | Hala Urania | zrobione, zatwierdzone |
 | 2 | Stadion i otoczenie | zrobione, do zatwierdzenia |
-| 3 | Targ Rybny i Wysoka Brama | |
+| 3 | Targ Rybny i Wysoka Brama | zrobione, do zatwierdzenia |
 | 4 | Stary ratusz i rynek | |
 | 5 | Zamek i park Podzamcze | |
 | 6 | Dworzec Główny i PKS | |
@@ -33,12 +33,25 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 - [P] Ze zdjęć: ławki z desek na przemian żółte i szare, jasne schody między sektorami, zielone ogrodzenie, loża z piaskowca, daszek z blachy falistej z żółtym okapem, brązowe balustrady i ciemne słupy schodów, auta wzdłuż drogi za trybuną i duży asfaltowy parking.
 - [P] Kasy po obu stronach wejścia głównego od południowego zachodu (plan klubu); zegar na łuku, sektor biało-niebieski na trybunie odkrytej, Muzeum Sportu w świetlicy klubowej 1988-2004 (Wikipedia).
 - [Z] Kształt dachów nad całą trybuną (na zdjęciach widać tylko fragment daszka), wysokości, który łuk z zegarem (przyjęty północny), miejsce świetlicy (południowy szczyt), położenie sektora biało-niebieskiego, wygląd kas, boczne boiska, place, lampy i zieleń, stan ławek w latach 90.
+- [P] Marka opon Kormoran od 1994 (pl.wikipedia.org, Michelin Polska). Logo Kormorana i herb MOKS Stomil Olsztyn 1945 przerysowane z obrazków od autora gry (`budynki/herb.py`, `KORMORAN` w index.html).
+- [Na życzenie autora] Litery STOMIL OLSZTYN, herb i tablica Kormorana na dachu trybuny, bandy przy boisku, dwa wyjścia spod ziemi dla piłkarzy na linii środkowej. Bez potwierdzenia w zdjęciach.
+- [Z] Banery na ogrodzeniu, tablica na koronie obok zegara, billboard przy ul. Leonharda, przebieg ogrodzenia dookoła podkowy, schody na koronę od zewnątrz, ścieżki wydeptane, kępy i gatunki drzew.
+- [P] Dojście do kas: w planie miasta (Overture/OSM) od al. Piłsudskiego do wejścia głównego biegnie prosta droga tylko dla pieszych, ok. 117 m, a auta wjeżdżają na parking od zachodu. Model terenu (elevation-tiles-prod) daje ok. 4,5 m spadku od alei do kas.
+- [Z pamięci autora] Dojście szerokie, jeden stopień co 2-3 m, przystanek autobusowy u góry, przy ulicy. Zdjęć nie znaleziono.
+- [Na życzenie autora] Plac przed kasami symetryczny po obu stronach dojścia (ławki, latarnie, donice); stopnie zaczynają się na krawędzi placu.
+- [Na życzenie autora] Przystanek z wiatą przy schodach, od strony ulicy; wygląd wiaty (rury, szyby, daszek z blachy falistej, ławka) [Z].
+- [Z] Szerokość 13 m, stopień co 3 m, nawierzchnia z płyt, murki i lampy po bokach, przejście dla pieszych przy przystanku; czy zachodni wjazd na parking istniał już w latach 90.
 - Nie ma: krzesełek plastikowych, masztów, osiedla na południe od stadionu (budowa „Park 69”), pływalni na zachód od parkingu.
 
 ## 3. Targ Rybny i Wysoka Brama
 - [P] Od lat 60. betonowy plac z latarniami i ławkami, pl. gen. Świerczewskiego do ok. 1990; pierzeja zachodnia z lat 2001-2003. Daty pierzei wschodniej źródła podają różnie (pierwsza połowa lat 90. albo 2002).
 - [P] Dom „Gazety Olsztyńskiej” z czerwonej cegły, odbudowany w 1989.
 - [P] Brama bez mozaiki (2003) i bez odsłoniętych fundamentów (2012). Na pl. Jedności Słowiańskiej rzeźby kobiet i popiersie M. Lengowskiego.
+- W grze: `ob_gazeta` i przybudówka w `ob_brama` (`budynki/gra.py`), rekwizyty `kobieta` i `popiersie`, place w planie `MIASTA.olsztyn`.
+- [P] Na miejscu rozebranego pomnika („iglicy”) rzeźby kobiet i popiersie M. Lengowskiego na skwerze po zachodniej stronie placu; od wschodu do bramy przylega niższa, czterokondygnacyjna przybudówka (pl.wikipedia.org, plan miasta).
+- [Z] Pierzeja wschodnia zostaje (źródła: pierwsza połowa lat 90. albo 2002); trawnik w miejscu pierzei zachodniej; wygląd Domu „Gazety” poza czerwoną cegłą (dwie kondygnacje, dwuspadowy dach, szczyt nad wejściem), wygląd i ustawienie rzeźb, ławek, lamp, donic i drzew.
+- [Na życzenie autora] Staromiejska poprowadzona prosto osią przejazdu Wysokiej Bramy do 11 Listopada (w planie miasta trafiała na ukos), płytki, latarnie i donice po obu stronach [Z].
+- Nie ma: zaułka przez plac (powstał z nową zabudową), torowiska tramwaju z 2015, wzorów ryb w bruku z remontu placu.
 
 ## 4. Stary ratusz i rynek
 - [P] Ratusz odbudowany 1946-1949 bez wieży, pod tynkiem; wieżyczka i gotycka elewacja dopiero z 2003: **wieżyczka do usunięcia z gry**.
