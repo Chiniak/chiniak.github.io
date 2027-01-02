@@ -278,7 +278,7 @@ def portrait(p):
         hsc = C(p.get("band_c", (120, 60, 60)))
         outer = ((u / 1.18) ** 2 + ((v + 0.02) / 1.12) ** 2 < 1) | ((np.abs(u) < 0.9 - 0.3 * np.clip(v - 0.9, 0, 1)) & (v > 0.6) & (v < 1.35))
         flo = noise(rng, 12, 1)
-        pat = np.where(((np.hypot((X % 40) - 20, (Y % 40) - 20) < 7) & (flo > 0.35))[..., None], C((230, 200, 90)), hsc)
+        pat = np.where(((np.hypot((X % 40) - 20, (Y % 40) - 20) < 7) & (flo > p.get("dots", 0.35)))[..., None], C((230, 200, 90)), hsc)
         pat = pat * (0.8 + 0.4 * noise(rng, 30, 2))[..., None]
         cv.put(outer & ~mhead, 70 + 60 * np.sqrt(np.clip(1 - (u / 1.18) ** 2, 0, 1)), pat, 0.1)
     cv.put(mneck, neck * 150, salb, 0.1)
@@ -365,7 +365,7 @@ def portrait(p):
         hsc = C(p.get("band_c", (120, 60, 60)))
         cover = mhead & ((v < -0.33 + 0.05 * np.abs(uf)) | (np.abs(uf) > 0.80 - 0.15 * np.clip(v, 0, 1)))
         flo = noise(rng, 12, 1)
-        pat = np.where(((np.hypot((X % 40) - 20, (Y % 40) - 20) < 7) & (flo > 0.35))[..., None], C((230, 200, 90)), hsc)
+        pat = np.where(((np.hypot((X % 40) - 20, (Y % 40) - 20) < 7) & (flo > p.get("dots", 0.35)))[..., None], C((230, 200, 90)), hsc)
         cv.put(cover, h * 140 + 12, pat * (0.8 + 0.4 * noise(rng, 30, 2))[..., None], 0.1)
         fr = mhead & (v < -0.28 + 0.05 * np.abs(uf)) & (v > -0.36) & (np.abs(uf) < 0.6)
         cv.alb[fr] = mix(cv.alb[fr], C(p["hair_c"]), 0.8)
@@ -409,13 +409,13 @@ def portrait(p):
         cv.put(brim, 175 + 20 * (v + 0.25), cc * 0.75, 0.2)
         cv.alb[mhead & (v > -0.28) & (v < -0.05)] *= 0.55          # cien pod daszkiem
     elif hs == "police":
-        navy = C((26, 32, 52))
+        navy = C(p.get("cap_c", (70, 84, 112)))
         crown = ((u / 1.22) ** 2 + ((v + 0.50) / 0.42) ** 2 < 1) & (v < -0.36)
         cz = 160 + 30 * np.sqrt(np.clip(1 - (u / 1.22) ** 2 - ((v + 0.5) / 0.42) ** 2, 0, 1))
         cv.put(crown, cz, navy * (0.9 + 0.2 * noise(rng, 8, 1))[..., None], 0.2)
         bandm = (np.abs(u) < 1.02) & (v > -0.42) & (v < -0.27) & ((u / 1.05) ** 2 + ((v + 0.3) / 0.9) ** 2 < 1)
         chk = (((X - cx) // 13).astype(int) + ((Y - 0) // 13).astype(int)) % 2 == 0
-        bcol = np.where(chk[..., None], [0.92, 0.92, 0.9], [0.05, 0.05, 0.06])
+        bcol = np.where(chk[..., None], [0.09, 0.11, 0.18], [0.08, 0.10, 0.16])   # granatowy otok, bez szachownicy
         cv.put(bandm, 170, bcol, 0.1)
         peak = ((uf / 0.82) ** 2 + ((v + 0.22) / 0.12) ** 2 < 1) & (v > -0.27)
         cv.put(peak, 182, C((10, 10, 12)), 0.9)
@@ -820,8 +820,28 @@ CAST = {
                  wrinkles=0.9, bags=True, neck=145, shoulders=410),
     "policjant": dict(name="POLICJA", acc=(90, 169, 255), seed=20, skin=(222, 170, 140), hair="police",
                       hair_c=(60, 45, 35), facial="mustache", expr="stern", open=0.0, smile=-0.2, brow_in=0.6,
-                      eye_open=0.8, cloth="hivis", c1=(207, 227, 54), turn=0.06, key_c=(1.0, 0.95, 0.85),
-                      rim_c=(0.25, 0.4, 1.4), rim=1.0, bg_fx="blues", wrinkles=0.7, bags=True, neck=118),
+                      eye_open=0.8, cloth="suit", c1=(66, 82, 112), under=(150, 166, 196), tie=(24, 28, 44),
+                      turn=0.06, key_c=(1.0, 0.95, 0.85), rim_c=(0.25, 0.4, 1.4), rim=1.0, bg_fx="blues",
+                      wrinkles=0.7, bags=True, neck=118),
+    "policjantka": dict(name="POLICJA", acc=(90, 169, 255), seed=41, skin=(232, 190, 164), hair="police",
+                        hair_c=(120, 78, 44), facial="none", expr="stern", open=0.0, smile=-0.1, brow_in=0.3,
+                        eye_open=0.95, lashes=True, lip_c=(160, 70, 74), rx=130, ry=172, nose=0.75, chin=0.6,
+                        brow_th=0.025, brow_ridge=0.5, wrinkles=0.0, folds=0.0, shoulders=310, neck=82,
+                        cloth="suit", c1=(66, 82, 112), under=(150, 166, 196), tie=(24, 28, 44), turn=-0.07,
+                        rim_c=(0.25, 0.4, 1.4), rim=1.0, bg_fx="blues"),
+    "drogowka": dict(name="DROGÓWKA", acc=(90, 169, 255), seed=42, skin=(226, 174, 144), hair="police",
+                     cap_c=(226, 226, 220), hair_c=(40, 32, 26), facial="stubble", expr="stern", open=0.0,
+                     smile=-0.3, brow_in=0.5, eye_open=0.8, cloth="leather", c1=(34, 36, 46), under=(150, 166, 196),
+                     turn=0.07, rim_c=(0.25, 0.4, 1.4), rim=1.0, bg_fx="blues", wrinkles=0.5, neck=116),
+    "sierzant": dict(name="POLICJA", acc=(90, 169, 255), seed=43, skin=(226, 168, 140), hair="police",
+                     hair_c=(150, 146, 140), facial="mustache", expr="grumpy", open=0.0, smile=-0.4, brow_in=0.5,
+                     eye_open=0.65, fat=0.9, cloth="suit", c1=(58, 72, 100), under=(150, 166, 196), tie=(24, 28, 44),
+                     turn=-0.05, rim_c=(0.25, 0.4, 1.4), rim=1.0, bg_fx="blues", wrinkles=1.3, bags=True, flush=1.4),
+    "prewencja": dict(name="PREWENCJA", acc=(90, 169, 255), seed=44, skin=(218, 168, 138), hair="cap",
+                      cap_c=(58, 70, 58), cap_logo=(200, 190, 140), hair_c=(50, 38, 28), facial="stubble", expr="angry",
+                      open=0.0, smile=-0.5, brow_in=0.9, eye_open=0.75, cloth="harrington", c1=(70, 84, 68),
+                      tartan=(50, 60, 50), under=(40, 46, 40), turn=0.05, rim_c=(0.25, 0.4, 1.4), rim=1.0,
+                      bg_fx="blues", jaw=0.3, neck=128),
     "diler": dict(name="DILER", acc=(195, 139, 255), seed=21, skin=SKIN_D, hair="hood", hood_c=(36, 36, 42),
                   hair_c=(20, 18, 18), facial="goatee", expr="smirk", open=0.0, smile=0.35, sneer=-0.8,
                   brow_in=0.2, brow_raise=(0.0, -0.03), eye_open=0.7, look=-0.03, chain=True, gold_tooth=True,
@@ -852,6 +872,61 @@ CAST = {
                     wrinkles=1.8, folds=1.2, nose=1.3, cloth="coat", c1=(70, 72, 68), under=(180, 170, 150),
                     scarf=[(90, 30, 30), (60, 20, 20)], turn=-0.09, key_c=(1.05, 0.9, 0.72), rim_c=(0.7, 0.7, 0.9),
                     rim=0.5, neck=100, flush=1.3, ears=0.7),
+    # --- przechodnie, druga tura
+    "punk": dict(name="PRZECHODZIEŃ", acc=(150, 230, 120), seed=51, skin=(230, 188, 162), hair="spiky",
+                 hair_c=(70, 150, 60), hair_tip=(190, 230, 80), facial="none", expr="sneer", open=0.0, sneer=0.8,
+                 brow_in=0.5, eye_open=0.8, earring=True, rx=138, ry=184, cloth="leather", c1=(28, 28, 32),
+                 under=(150, 30, 34), neck=100, turn=0.07, chain=True, wrinkles=0.1, rim_c=(0.5, 1.0, 0.4)),
+    "pani": dict(name="PRZECHODNIA", acc=(230, 180, 200), seed=52, skin=(230, 184, 158), hair="curly",
+                 hair_c=(140, 62, 38), facial="none", expr="tsk", open=0.0, smile=-0.3, brow_in=0.2, lashes=True,
+                 lip_c=(176, 50, 64), earring=True, rx=142, ry=176, nose=0.9, chin=0.7, brow_th=0.022, brow_ridge=0.5,
+                 cheek=1.2, wrinkles=0.7, folds=0.6, cloth="coat", c1=(120, 60, 84), under=(226, 214, 200),
+                 shoulders=320, neck=88, turn=-0.06, key_c=(1.05, 0.92, 0.78), rim_c=(0.9, 0.5, 0.7), rim=0.6),
+    "ksiadz": dict(name="PRZECHODZIEŃ", acc=(220, 220, 220), seed=53, skin=(226, 180, 152), hair="side", recede=0.1,
+                   hair_c=(110, 104, 98), facial="none", expr="worried", open=0.0, smile=0.15, brow_in=-0.3,
+                   eye_open=0.9, glasses=("round", None, (60, 54, 44)), cloth="suit", c1=(18, 18, 22),
+                   under=(20, 20, 24), turn=0.05, wrinkles=1.1, flush=1.2, rim_c=(0.8, 0.7, 0.5), rim=0.6, neck=108),
+    "handlarz": dict(name="PRZECHODZIEŃ", acc=(240, 200, 120), seed=54, skin=(214, 160, 128), hair="mullet",
+                     hair_c=(50, 36, 26), facial="mustache", expr="smirk", open=0.0, smile=0.3, brow_in=0.1,
+                     eye_open=0.75, chain=True, gold_tooth=True, cloth="tracksuit", c1=(40, 96, 120), turn=-0.06,
+                     wrinkles=0.8, flush=1.2, rim_c=(1.0, 0.8, 0.4), rim=0.6),
+    "metal": dict(name="PRZECHODZIEŃ", acc=(180, 180, 200), seed=55, skin=(224, 182, 156), hair="long",
+                  hair_c=(44, 34, 28), facial="goatee", expr="annoyed", open=0.0, smile=-0.2, brow_in=0.4,
+                  eye_open=0.75, cloth="leather", c1=(54, 76, 110), under=(18, 18, 20), rx=136, ry=186, neck=104,
+                  turn=0.07, wrinkles=0.2, rim_c=(0.5, 0.6, 1.0), rim=0.6),
+    "zolnierz": dict(name="ŻOŁNIERZ", acc=(170, 200, 140), seed=56, skin=(224, 176, 146), hair="buzz",
+                     hair_c=(80, 58, 38), facial="none", expr="smirk", open=0.0, smile=0.2, brow_in=0.1, ears=0.8,
+                     cloth="harrington", c1=(86, 92, 62), tartan=(70, 76, 50), under=(110, 106, 76), turn=-0.07,
+                     wrinkles=0.0, freckles=True, neck=112, rim_c=(0.7, 0.8, 0.5), rim=0.6),
+    "listonosz": dict(name="LISTONOSZ", acc=(240, 190, 90), seed=57, skin=(220, 168, 138), hair="police",
+                      cap_c=(44, 56, 84), hair_c=(90, 70, 50), facial="mustache", expr="worried", open=0.0, smile=0.1,
+                      brow_in=-0.1, eye_open=0.9, cloth="coat", c1=(44, 56, 84), under=(170, 182, 204), tie=(30, 34, 50),
+                      turn=0.06, wrinkles=0.8, flush=1.2, rim_c=(0.9, 0.7, 0.4), rim=0.6),
+    "uczen": dict(name="PRZECHODZIEŃ", acc=(255, 170, 90), seed=58, skin=(236, 196, 170), hair="cap",
+                  cap_c=(180, 40, 44), cap_logo=(240, 236, 226), hair_c=(120, 84, 50), facial="none", expr="worried",
+                  open=0.1, smile=0.1, brow_in=-0.3, eye_open=1.15, freckles=True, rx=130, ry=166, nose=0.75, chin=0.6,
+                  ears=0.7, brow_th=0.025, brow_ridge=0.4, wrinkles=0.0, folds=0.0, cloth="tracksuit", c1=(60, 96, 170),
+                  shoulders=290, neck=76, turn=0.07, rim_c=(1.0, 0.7, 0.4), rim=0.6),
+    "elegantka": dict(name="PRZECHODNIA", acc=(240, 210, 170), seed=59, skin=(236, 196, 170), hair="short",
+                      hair_c=(206, 170, 104), facial="none", expr="annoyed", open=0.0, smile=-0.1, brow_in=0.1,
+                      eye_open=0.9, lashes=True, lip_c=(190, 30, 44), earring=True, rx=128, ry=174, nose=0.75, chin=0.65,
+                      brow_th=0.022, brow_ridge=0.5, wrinkles=0.1, folds=0.1, cloth="coat", c1=(176, 148, 108),
+                      under=(30, 28, 30), scarf=[(150, 30, 44), (176, 60, 66)], shoulders=300, neck=78, turn=-0.07,
+                      rim_c=(1.0, 0.8, 0.5), rim=0.6, shine=0.15),
+    "zakonnica": dict(name="SIOSTRA", acc=(220, 220, 230), seed=60, skin=(232, 190, 164), hair="headscarf",
+                      band_c=(26, 26, 30), dots=9, hair_c=(232, 230, 224), facial="none", expr="worried", open=0.0,
+                      smile=0.15, brow_in=-0.2, eye_open=0.9, glasses=("round", None, (110, 100, 80)), rx=132, ry=172,
+                      nose=0.85, chin=0.7, wrinkles=0.8, cloth="coat", c1=(24, 24, 28), under=(228, 226, 220),
+                      shoulders=310, neck=86, turn=0.06, rim_c=(0.6, 0.7, 1.0), rim=0.5),
+    "robotnik": dict(name="PRZECHODZIEŃ", acc=(255, 170, 70), seed=61, skin=(208, 154, 122), hair="cap",
+                     cap_c=(60, 68, 86), cap_logo=(60, 68, 86), hair_c=(70, 54, 40), facial="stubble", expr="grumpy",
+                     open=0.0, smile=-0.3, brow_in=0.3, eye_open=0.7, bags=True, cloth="harrington", c1=(70, 84, 112),
+                     tartan=(60, 72, 96), under=(150, 120, 90), turn=-0.06, wrinkles=1.2, flush=1.4,
+                     rim_c=(1.0, 0.7, 0.35), rim=0.6),
+    "wasacz": dict(name="PRZECHODZIEŃ", acc=(220, 200, 170), seed=62, skin=(222, 170, 140), hair="side", recede=0.14,
+                   hair_c=(74, 54, 38), facial="mustache", expr="stern", open=0.0, smile=-0.1, brow_in=0.2, eye_open=0.85,
+                   fat=0.3, cloth="leather", c1=(92, 62, 42), under=(190, 176, 150), turn=0.06, wrinkles=0.9, flush=1.2,
+                   rim_c=(1.0, 0.75, 0.45), rim=0.6),
 }
 
 

@@ -131,3 +131,5 @@ Mapa postępu: `node narzedzia/mapa/zrob.js katalog`, potem wysłać katalog jak
 ## Postacie
 
 Ludzie są rysowani z tej samej skali co miasto: 1,78 m to ok. 25 px przy powiększeniu 1 (drzwi ok. 24 px, auto 3 m). `OUTFITS` w `index.html` opisuje wzrost (m), ubranie i głowę, a `renderHuman` składa z tego bryłę 3D z buforem głębi i światłem budynków. Pozy: 8 klatek chodu, stanie, zamach, cios, leżenie, siedzenie, kucanie, ręce w górze, jazda motocyklem.
+
+Przechodnie: 16 typów po dwa zestawy ubrań (`PEDS` – częstość `ile`, `PRZEBRANIA` – drugi zestaw), policja: 6 patrolowych i 3 z prewencji (`COPY`, `rodzCop`). Klatki powstają przy pierwszym użyciu (`klatkaCzl`) w dwóch wielkościach. Nowy typ potrzebuje wpisu w `OUTFITS`, `PRZEBRANIA`, `PEDS` i portretu z `narzedzia/portrety/portrety.py` w `PORT`.
