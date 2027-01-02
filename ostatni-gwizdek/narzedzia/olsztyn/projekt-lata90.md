@@ -1,0 +1,48 @@
+# Olsztyn lat 90.: projekt miejsc, jedno po drugim
+
+Zasada: układ bierzemy z planu (Overture/OpenStreetMap), stan z lat 90. ze źródeł. Oznaczenia: **[P]** potwierdzone w źródle, **[Z]** założenie do sprawdzenia.
+
+Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y1`. W grze miejsce opisują pola `place`, `schody`, `skarpy`, `rek`, `lampy`, `miejsca` i `ob` w `MIASTA.olsztyn`.
+
+| nr | miejsce | stan |
+|---|---|---|
+| 1 | Hala Urania | zrobione, zatwierdzone |
+| 2 | Stadion przy al. Piłsudskiego | następne |
+| 3 | Targ Rybny i Wysoka Brama | |
+| 4 | Stary ratusz i rynek | |
+| 5 | Zamek i park Podzamcze | |
+| 6 | Dworzec Główny i PKS | |
+| 7 | Plac Dunikowskiego („szubienice”) i planetarium | |
+| 8 | Osiedla bloków: podwórka, place zabaw, parkingi | |
+| 9 | Podwórka kamienic i garaże | |
+
+## 1. Hala Urania
+- [P] Otwarta 1.09.1978, projekt W. Piątkowski i H. Gotz; elewacje z płyt metalowych, skojarzenia z podbojem kosmosu (sztuka-architektury.pl, visit.olsztyn.eu).
+- [P] Pierścień żelbetowy o średnicy 70 m, stalowa kopuła do 27 m (wyniki wyszukiwania: onet.pl). W hali także mała sala i siłownia (Wikipedia).
+- [P] Rzeźba „Gimnastycy” (też „Rytm”), Ryszard Wachowski, 1978, ok. 30 m na północny zachód od hali (zabytki.olsztyn.eu). Miejsce z planu: kratka 463,436. [Z] wygląd postaci.
+- [P] Schody łączące halę z al. Piłsudskiego (podpis zdjęcia, fotopolska.eu); trzy ciągi z planu.
+- [P] Parking na ok. 200 aut obok hali, wjazd od al. Piłsudskiego (konferencje.pl, czas późniejszy). [Z] podział: pas przy alei i plac od wschodu.
+- [Z] Maszty, donice, słupy ogłoszeniowe, położenie niskiego pawilonu od południa, nawierzchnie.
+- Nie ma: lodowiska, garażu podziemnego i nowej elewacji (2021-2023) [P]; dzisiejszej drogi na zachód od hali (ul. Mazowieckiego/Obiegowa) [Z].
+
+## 2. Stadion
+- [P] 1978, czyn społeczny na Dożynki; 16 800 miejsc, w tym 3500 pod dachem; asfaltowa bieżnia do 2018.
+- [P] Maszty oświetleniowe dopiero z 2015: **do usunięcia z gry**.
+
+## 3. Targ Rybny i Wysoka Brama
+- [P] Od lat 60. betonowy plac z latarniami i ławkami, pl. gen. Świerczewskiego do ok. 1990; pierzeja zachodnia z lat 2001-2003. Daty pierzei wschodniej źródła podają różnie (pierwsza połowa lat 90. albo 2002).
+- [P] Dom „Gazety Olsztyńskiej” z czerwonej cegły, odbudowany w 1989.
+- [P] Brama bez mozaiki (2003) i bez odsłoniętych fundamentów (2012). Na pl. Jedności Słowiańskiej rzeźby kobiet i popiersie M. Lengowskiego.
+
+## 4. Stary ratusz i rynek
+- [P] Ratusz odbudowany 1946-1949 bez wieży, pod tynkiem; wieżyczka i gotycka elewacja dopiero z 2003: **wieżyczka do usunięcia z gry**.
+- [P] Kamienice z lat 50. ze sgraffito.
+
+## 5. Zamek
+- [P] Sucha fosa (od 1845), grobla zamiast mostu, w części fosy amfiteatr, na dziedzińcu studnia i „baba pruska”; w parku Podzamcze rzeźba „Łyna” Wachowskiego (1957).
+
+## 6. Dworzec i PKS
+- [P] Otwarty w 1971 (Z. Kłopocki): hala PKP (ok. 1000 m2) i mniejsza PKS połączone poczekalnią, antresola z barem WARS, aluminiowa stolarka, biurowiec z 1973. Po 1989 kolorowe reklamy i stoiska.
+
+## 7. Plac Dunikowskiego i planetarium
+- [P] Pomnik z 1954, X. Dunikowski, dwa pylony po 13 m. Planetarium z 1973, al. Piłsudskiego 38, kopuła 15 m.
