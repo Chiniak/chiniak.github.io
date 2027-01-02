@@ -20,9 +20,9 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 - [P] Otwarta 1.09.1978, projekt W. Piątkowski i H. Gotz; elewacje z płyt metalowych, skojarzenia z podbojem kosmosu (sztuka-architektury.pl, visit.olsztyn.eu).
 - [P] Pierścień żelbetowy o średnicy 70 m, stalowa kopuła do 27 m (wyniki wyszukiwania: onet.pl). W hali także mała sala i siłownia (Wikipedia).
 - [P] Rzeźba „Gimnastycy” (też „Rytm”), Ryszard Wachowski, 1978, ok. 30 m na północny zachód od hali (zabytki.olsztyn.eu). Miejsce z planu: kratka 463,436. [Z] wygląd postaci.
-- [P] Schody łączące halę z al. Piłsudskiego (podpis zdjęcia, fotopolska.eu); trzy ciągi z planu.
+- [P] Schody łączące halę z al. Piłsudskiego (podpis zdjęcia, fotopolska.eu); trzy ciągi z planu. [Z] w grze biegi stoją równo z siatką (`schodyGeo`): dwa od alei na taras, jeden od alejki na placyk z rzeźbą; wschodni ciąg przesunięty względem planu o ok. 10 kratek na zachód.
 - [P] Parking na ok. 200 aut obok hali, wjazd od al. Piłsudskiego (konferencje.pl, czas późniejszy). [Z] podział: pas przy alei i plac od wschodu.
-- [Z] Maszty, donice, słupy ogłoszeniowe, położenie niskiego pawilonu od południa, nawierzchnie.
+- [Z] Maszty (tylko flagi polskie), donice, słupy ogłoszeniowe, położenie niskiego pawilonu od południa, nawierzchnie.
 - Nie ma: lodowiska, garażu podziemnego i nowej elewacji (2021-2023) [P]; dzisiejszej drogi na zachód od hali (ul. Mazowieckiego/Obiegowa) [Z].
 
 ## 2. Stadion
