@@ -63,3 +63,4 @@ Testy ustawiają `locale: 'pl-PL'` – bez tego aplikacja (język „Auto”) pr
 - `mails/` – przykładowe maile z potwierdzeniami (zmyślone)
 - `build-geo.js` – buduje `podroznik/lib/airports.js` i `lib/world.js` (npm: airport-codes, world-atlas, topojson-client)
 - `gen-twa.js` – generowanie projektu Androida (npm: @bubblewrap/core@1.22.5)
+| t73 | „Nowa podróż” na wierzchu, zmiana planu i dat (zmien.js), Cofnij, 6 języków |

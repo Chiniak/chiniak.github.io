@@ -225,3 +225,8 @@ Adres (po scaleniu pull requesta): https://chiniak.github.io/podroznik/
 - ⬜ **2.19.2**: w dniu przylotu wpis „Przylot …”; ostrzeżenie „Zameldowanie przed przylotem” i poprawka jednym dotknięciem
 - ⬜ **2.19.2**: „Rozdziel na punkty z godzinami” na karcie dnia – osobne punkty z godzinami, „Dodaj z notatki”
 - ⬜ **2.19.2**: Plan → na dole „Usuń noclegi (n)” – noclegi znikają, loty i plan zostają
+
+## Wersja 2.20.0
+- ⬜ „Nowa podróż” widoczna od razu na ekranie głównym; „+ Nowa” w Planie i Pakowaniu
+- ⬜ Plan → „Zmień plan lub daty” albo ołówek przy dniu: przeniesienie, zamiana dni, „Odepnij od dni”, usunięcie, „Cofnij”
+- ⬜ Zmiana dat podróży → pytanie, co zrobić z planem

@@ -262,6 +262,7 @@
     };
 
     let html = head + heroHtml + statsHtml + ticketHtml + home.html + gmail;
+    html += `<a class="fab hm-new" href="#/podroze/nowa">${ic("plus")}<span>Nowa podróż</span></a>`; // zawsze na wierzchu (zgłoszone 2.01: nie było widać, jak dodać podróż)
     if (!hero) html += `<p class="muted hm-nothing">Brak zaplanowanych wyjazdów.</p>`;
     if (rest.length) html += `<div class="sec-h"><h2 class="section">Nadchodzące</h2></div><div class="hm-scroll">${rest.map(tcard).join("")}</div>`;
     html += `<h2 class="section">Szybkie akcje</h2>${quickActions()}`;
@@ -426,6 +427,7 @@
             const cur = await DB.get("trips", rec.id);
             await DB.putRaw("trips", { ...cur, coverAuto: autoPick, coverOff: null, coverTry: null, coverTryQ: null });
           }
+          if (t && App.Replan) await App.Replan.afterDates(t, rec); // plan został na starych dniach – zapytaj, co z nim
           App.toast(t ? "Zapisano zmiany" : "Podróż utworzona");
           if (t) App.back(`#/podroze/${rec.id}`); else location.replace(`#/podroze/${rec.id}`);
         });
@@ -611,7 +613,7 @@
       title: "Podróż",
       back: "#/podroze",
       action: `<a class="icon-btn" href="#/podroze/${id}/edytuj" aria-label="Edytuj podróż">${ic("edit")}</a>`,
-      html: head + stats + tools + visas + (wx && wx.data ? App.Weather.strip(wx.data, t) : "") +
+      html: head + (App.Replan ? App.Replan.bar(id) : "") + stats + tools + visas + (wx && wx.data ? App.Weather.strip(wx.data, t) : "") +
         `<div class="sec-h td-sec"><h2 class="section">Trasa i noclegi</h2>${nSeg ? `<span class="chip">${nSeg}</span>` : ""}</div>` +
         (timeline || App.empty("🗺️", "Pusta oś czasu", "Dodaj pierwszy lot, pociąg, autobus albo nocleg – wybierz poniżej.")) +
         `<h2 class="section">Dodaj do podróży</h2><div class="type-grid">${typeButtons}</div>
@@ -625,6 +627,7 @@
         // pogoda: pokazane zapisane dane, świeże pobierane w tle (jeśli są starsze niż 3 h)
         if (wx) wx.refresh().then(changed => { if (changed) App.render(); }).catch(() => {});
         bindVisas(view, t);
+        if (App.Replan) App.Replan.bindBar(view);
         const b = view.querySelector("#ics-trip");
         if (b) b.onclick = () => App.Reminders.exportTrips([t.id], t.name);
       },
