@@ -513,18 +513,59 @@ def ob_stary(sc):           # stary ratusz na rynku: niski, gotycki, z mala sygn
     return {"tiles": [9, 4]}
 
 
-def ob_urania(sc):          # hala Urania: okragla hala pod plaska kopula
-    rng = np.random.default_rng(44); R = 32.0; im = Image.new("RGB", (4096, 200), (120, 124, 130)); d = ImageDraw.Draw(im)
-    for x in range(0, 4096, 32):
-        d.rectangle([x + 3, 30, x + 29, 130], fill=(250, 214, 130) if rng.random() < .4 else (44, 54, 70)); d.line([x, 0, x, 200], fill=(170, 172, 174), width=4)
-    roof = B.solid(sc, (128, 132, 138)); rib = B.solid(sc, (150, 154, 160))
-    G.cylinder(sc, 33, 33, R, 0, 8, sc.texture(im), None, n=32, su=1 / 32); G.cylinder(sc, 33, 33, R + .7, 8, 9.2, rib, None, n=32, su=1)
-    a = np.linspace(0, 2 * np.pi, 33); prof = [(R + .7, 9.2), (R * .8, 12.5), (R * .55, 15), (R * .28, 16.4), (.01, 16.8)]
-    for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
-        for i in range(32):
-            p = [(33 + r * np.cos(t), 33 + r * np.sin(t), z) for r, z, t in ((r0, z0, a[i]), (r0, z0, a[i + 1]), (r1, z1, a[i + 1]), (r1, z1, a[i]))]
-            m = (a[i] + a[i + 1]) / 2; G.poly(sc, p, rib if i % 4 == 0 else roof, (-np.sin(m), np.cos(m), 0), (np.cos(m), np.sin(m), 0), 4.0, hint=(np.cos(m) * .3, np.sin(m) * .3, 1))
-    return {"tiles": [21, 21]}
+def ob_urania(sc):          # hala Urania 1978: pierscien 70 m, kopula do 27 m, elewacja z plyt metalowych nad przeszklonym parterem
+    rng = np.random.default_rng(44); C = 35.2; R = 33.6; n = 48; q = 4096
+    szklo = Image.new("RGB", (q, 190), (70, 74, 80)); d = ImageDraw.Draw(szklo)
+    for i in range(128):
+        x = i * 32; k = i % 16
+        if k in (7, 8): d.rectangle([x, 20, x + 31, 190], fill=(255, 226, 160)); d.line([x + 15, 60, x + 15, 190], fill=(60, 50, 40), width=3)   # wejscia
+        else: d.rectangle([x + 2, 26, x + 29, 150], fill=(206, 164, 92) if rng.random() < .5 else (50, 60, 78)); d.line([x + 2, 84, x + 29, 84], fill=(70, 74, 80), width=5)
+        d.line([x, 0, x, 190], fill=(120, 122, 126), width=5)
+    blacha = Image.new("RGB", (q, 220), (196, 202, 210)); d = ImageDraw.Draw(blacha)
+    for i in range(96):
+        x = i * q / 96; c = int(rng.integers(-9, 10)); d.rectangle([x, 0, x + q / 96, 220], fill=(204 + c, 210 + c, 218 + c))
+        d.rectangle([x + 9, 30, x + q / 96 - 9, 190], fill=(168 + c, 175 + c, 186 + c)); d.line([x + 9, 30, x + q / 96 - 9, 30], fill=(240, 244, 250), width=4); d.line([x, 0, x, 220], fill=(96, 100, 108), width=3)
+        if rng.random() < .3: d.line([x + 20, 190, x + 20, 190 + int(rng.integers(8, 28))], fill=(120, 92, 70), width=4)      # zacieki
+    rdza = B.solid(sc, (112, 118, 126)); roof = B.solid(sc, (134, 140, 148)); roof2 = B.solid(sc, (130, 136, 144)); rib = B.solid(sc, (166, 172, 180))
+    G.cylinder(sc, C, C, R + .9, 0, .5, B.solid(sc, (120, 118, 112)), None, n=n, su=1)                    # cokol
+    G.cylinder(sc, C, C, R - 1.6, .5, 4.6, sc.texture(szklo), None, n=n, su=1)
+    G.cylinder(sc, C, C, R + 1.0, 4.6, 5.2, rdza, rdza, n=n, su=1)
+    G.cylinder(sc, C, C, R + 1.0, 5.2, 10.4, sc.texture(blacha), None, n=n, su=1)
+    G.cylinder(sc, C, C, R + 1.3, 10.4, 11.2, rib, rib, n=n, su=1)
+    for i in range(24):                                          # slupy podtrzymujace wieniec
+        t = 2 * np.pi * i / 24; x, y = C + (R + .2) * np.cos(t), C + (R + .2) * np.sin(t); G.box(sc, x - .3, y - .3, .5, x + .3, y + .3, 4.6, rib)
+    a = np.linspace(0, 2 * np.pi, n + 1); m = 9
+    prof = [((R - .2) * np.cos(t), 11.0 + 15.0 * np.sin(t)) for t in np.linspace(0, np.pi / 2, m)]
+    for j, ((r0, z0), (r1, z1)) in enumerate(zip(prof, prof[1:])):
+        for i in range(n):
+            k = [(C + r * np.cos(t), C + r * np.sin(t), z) for r, z, t in ((r0, z0, a[i]), (r0, z0, a[i + 1]), (max(r1, .01), z1, a[i + 1]), (max(r1, .01), z1, a[i]))]
+            u = (a[i] + a[i + 1]) / 2; w = (j + .5) / (m - 1) * np.pi / 2
+            G.poly(sc, k, rib if i % 6 == 0 else roof if (i + j) % 2 else roof2, (-np.sin(u), np.cos(u), 0), (np.cos(u), np.sin(u), 0), 4.0, hint=(np.cos(u) * np.cos(w), np.sin(u) * np.cos(w), np.sin(w)))
+    G.cylinder(sc, C, C, 2.2, 25.6, 27, rib, rdza, n=16, su=1)                                            # swietlik
+    zi = [B.solid(sc, c) for c in ((44, 66, 40), (52, 76, 44), (38, 58, 38))]; kr = B.solid(sc, (126, 124, 118))
+    for sx, sy in ((0, 0), (1, 0), (0, 1), (1, 1)):              # klomby w naroznikach dzialki, poza okregiem
+        f = lambda v, o: v if not o else 2 * C - v
+        for u, v in ((1.4, 1.4), (4.0, 1.6), (1.6, 4.0), (6.6, 1.5), (1.5, 6.6), (3.9, 3.9)):
+            x, y = f(u, sx), f(v, sy); r = rng.uniform(.8, 1.15); G.cylinder(sc, x, y, r, 0, .7, zi[rng.integers(3)], None, n=8, su=1); G.pyramid(sc, x, y, .7, r, .8, zi[rng.integers(3)], tile=2.0, n=8, rot=.3)
+    return {"tiles": [22, 22]}
+
+
+def ob_urania2(sc):         # mala sala i zaplecze przy hali (niski pawilon od poludnia)
+    rng = np.random.default_rng(46); X1, Y1, h = 44.8, 11.6, 6.6
+    def sciana(L):
+        im = T.plaster_wall(int(L * PPM), int(h * PPM), rng, (164, 160, 150)); d = ImageDraw.Draw(im); H = im.size[1]
+        d.rectangle([0, 0, im.size[0], int(.9 * PPM)], fill=(122, 128, 138)); d.rectangle([0, H - int(.7 * PPM), im.size[0], H], fill=(92, 90, 86))
+        for x in np.arange(1.2, L - 2.4, 2.9):
+            lit = rng.random() < .5; d.rectangle([x * PPM, 1.5 * PPM, (x + 2.2) * PPM, 3.6 * PPM], fill=(250, 212, 132) if lit else (46, 54, 70), outline=(118, 120, 124), width=4); d.line([(x + 1.1) * PPM, 1.5 * PPM, (x + 1.1) * PPM, 3.6 * PPM], fill=(118, 120, 124), width=4)
+        return im, d, H
+    im, d, H = sciana(X1)
+    for x in (20.6, 23.2): d.rectangle([x * PPM, H - 2.6 * PPM, (x + 2.2) * PPM, H], fill=(255, 224, 156), outline=(110, 74, 46), width=6)
+    e, _, _ = sciana(Y1); pl = B.solid(sc, (150, 146, 138)); pa = B.solid(sc, (78, 78, 82)); bet = B.solid(sc, (156, 154, 148))
+    G.box(sc, 0, 0, 0, X1, Y1, h, {"s": sc.texture(im), "e": sc.texture(e), "n": pl, "w": pl, "t": pa})
+    G.box(sc, -.2, Y1 - .3, h, X1 + .2, Y1 + .1, h + .5, bet); G.box(sc, X1 - .3, 0, h, X1 + .1, Y1, h + .5, bet)
+    G.box(sc, 19, Y1, 3.0, 27, Y1 + 1.2, 3.35, bet)
+    for x, y in ((8, 4), (16, 7), (33, 4), (39, 7)): G.box(sc, x, y, h, x + 2, y + 1.6, h + 1.1, B.solid(sc, (112, 114, 118)))      # wentylatory
+    return {"tiles": [14, 4]}
 
 
 def dworzec(sc):            # Olsztyn Glowny: przeszklony pawilon z 1971 r. i biurowiec PKP
@@ -572,7 +613,7 @@ def bez_dodatkow(f):        # bez graffiti i bez ladowiska na dachu szpitala
 
 
 for _n, _f in (("kosciol", ob_kosciol), ("szpital", ob_szpital), ("komenda", ob_komenda), ("ratusz", ob_ratusz),
-               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("stary", ob_stary), ("urania", ob_urania), ("dworzec", dworzec), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
+               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", dworzec), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
     JOBS["ob_" + _n] = (bez_dodatkow(_f), "ob", None)
 for _o in ("h", "v"):
     for _s in range(4):
