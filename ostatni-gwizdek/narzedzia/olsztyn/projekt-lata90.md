@@ -50,6 +50,7 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 - W grze: `ob_gazeta` i przybudówka w `ob_brama` (`budynki/gra.py`), rekwizyty `kobieta` i `popiersie`, place w planie `MIASTA.olsztyn`.
 - [P] Na miejscu rozebranego pomnika („iglicy”) rzeźby kobiet i popiersie M. Lengowskiego na skwerze po zachodniej stronie placu; od wschodu do bramy przylega niższa, czterokondygnacyjna przybudówka (pl.wikipedia.org, plan miasta).
 - [Z] Pierzeja wschodnia zostaje (źródła: pierwsza połowa lat 90. albo 2002); trawnik w miejscu pierzei zachodniej; wygląd Domu „Gazety” poza czerwoną cegłą (dwie kondygnacje, dwuspadowy dach, szczyt nad wejściem), wygląd i ustawienie rzeźb, ławek, lamp, donic i drzew.
+- [Na życzenie autora] Staromiejska poprowadzona prosto osią przejazdu Wysokiej Bramy do 11 Listopada (w planie miasta trafiała na ukos), płytki, latarnie i donice po obu stronach [Z].
 - Nie ma: zaułka przez plac (powstał z nową zabudową), torowiska tramwaju z 2015, wzorów ryb w bruku z remontu placu.
 
 ## 4. Stary ratusz i rynek
