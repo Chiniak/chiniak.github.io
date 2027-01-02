@@ -1131,8 +1131,8 @@ html.has-bg .hm-stats, html.has-bg .tk-stub, html.has-bg .hm-qa, html.has-bg .rm
 .pl-day-head h3 { margin: 2px 0 0; font-family: var(--font-display); font-weight: 500; font-size: var(--fs-xl); line-height: 1.2; }
 .pl-day-head h3::first-letter { text-transform: uppercase; }
 .pl-day.is-today .pl-day-n > span:first-child { color: var(--accent); }
-.pl-add, .pl-dmap { color: var(--accent); margin-bottom: -6px; }
-.pl-add .ic, .pl-dmap .ic { width: 22px; height: 22px; }
+.pl-add, .pl-dmap, .pl-dchg { color: var(--accent); margin-bottom: -6px; }
+.pl-add .ic, .pl-dmap .ic, .pl-dchg .ic { width: 22px; height: 22px; }
 
 /* oś czasu: godzina · linia z kropką · karta */
 .pl-list { --rail: 58px; position: relative; display: flex; flex-direction: column; gap: 10px; }
@@ -2269,3 +2269,27 @@ a.tp-trip { text-decoration: none; }
 .pl-card:has(.pl-split-chip) { flex-wrap: wrap; }
 .pl-card:has(.pl-split-chip) .pl-main { flex: 1 1 0; }
 .pl-card:has(.pl-split-chip) .pl-acts { order: 2; }
+
+/* ---------- nowa podróż na wierzchu, „Zmień plan” (2.20.0) ---------- */
+main:has(.hm-new) { padding-bottom: calc(var(--tabbar-h) + 88px + env(safe-area-inset-bottom)); }
+.pl-tnew { flex: none; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 64px; padding: 6px 10px; border-radius: var(--r-ctl);
+  background: var(--accent-fill); color: var(--accent-ink); text-decoration: none; font-weight: 600; }
+.pl-tnew small { font-size: var(--fs-cap); }
+.pl-change { margin: 8px 0 6px; }
+.zm-bar { margin-bottom: 12px; }
+.zm-body { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; }
+.zm-body .tp-h { margin: 4px 0 0; }
+.zm-body .f-hint, .zm-body .field { margin: 0; }
+.zm-move { display: flex; gap: 8px; align-items: flex-end; }
+.zm-move .field { flex: 1; min-width: 0; }
+.zm-check { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: var(--fs-sm); }
+.zm-check[hidden] { display: none; }
+.zm-check input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
+.zm-body button:disabled { opacity: .45; }
+
+/* Pakowanie na tle ze zdjęcia: lista na białym podkładzie jak inne karty (bez zdjęcia – separatory jak dotąd) */
+html.has-bg .pk-group, html.has-bg .pk-empty { margin-top: 12px; padding: 14px 12px 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 2px 10px rgba(0, 0, 0, .12); }
+html.has-bg .pk-empty { padding-bottom: 16px; }
+html.has-bg .pk-group .pk-row:last-child { border-bottom: 0; }
+html.has-bg .pk-toggle, html.has-bg .pk-hidden, html.has-bg .pk-all { width: fit-content; max-width: 100%; margin-top: 12px; padding: 6px 14px; background: var(--surface); border-radius: var(--radius); }
+html.has-bg .pk-toggle[hidden] { display: none; }

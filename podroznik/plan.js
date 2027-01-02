@@ -210,7 +210,6 @@
   /* pasek „Twoje podróże” (plan i pakowanie): karty trwających i nadchodzących podróży + archiwum w liście.
      href(id) – adres po wybraniu; selId – id <select> archiwum */
   function tripTabs(trips, id, href, selId) {
-    if (trips.length < 2) return "";
     const today = App.todayStr();
     const active = trips.filter(t => t.end >= today).sort((a, b) => a.start.localeCompare(b.start));
     const past = trips.filter(t => t.end < today).sort((a, b) => b.start.localeCompare(a.start));
@@ -226,7 +225,7 @@
       <a class="pl-tcard${t.id === id ? " is-on" : ""}${t.start <= today && today <= t.end ? " is-now" : ""}" href="${href(t.id)}" data-trip="${t.id}"${t.id === id ? ` aria-current="page"` : ""} title="Przytrzymaj, żeby edytować albo usunąć" style="--c:${esc(t.color || "#0f6e6e")}">
         <b><i aria-hidden="true"></i>${esc(t.name)}</b><small>${sub(t)}</small></a>`;
     const arch = past.filter(t => t.id !== id);
-    return `<nav class="pl-trips" aria-label="Twoje podróże">${active.map(card).join("")}
+    return `<nav class="pl-trips" aria-label="Twoje podróże"><a class="pl-tnew" href="#/podroze/nowa" aria-label="Nowa podróż">${App.icon("plus")}<small>Nowa</small></a>${active.map(card).join("")}
       ${arch.length ? `<label class="pl-tcard pl-tarch"><b>Archiwum (${arch.length})</b><small>wcześniejsze podróże</small>
         <select id="${selId}"><option value="" selected disabled>Archiwum</option>${arch.map(t => `<option value="${t.id}">${esc(t.name)} · ${App.fmtRange(t.start, t.end)}</option>`).join("")}</select></label>` : ""}
     </nav>`;
@@ -372,6 +371,7 @@
         <button type="button" class="pl-dchip pl-dchip-ideas" data-go="ideas" aria-label="Pomysły – bez dnia"><small>💡</small><b>${ideas.length}</b><i aria-hidden="true"></i></button>
       </nav>`;
 
+    if (App.Replan) html += App.Replan.bar(id);
     if (ongoing) html += todayCard(trip, events, items, { more: true });
 
     // szybki dostęp (etap 10–11 + bilety w planie)
@@ -382,7 +382,8 @@
         ${tool(`#/karty/${id}`, "taxi", "Dla kierowcy", "adresy w lokalnym piśmie, rozmówki")}
         ${App.Tickets && App.Tickets.addFiles ? `<label class="plan-link pl-tool pl-from-file" title="zdjęcie, screen, PDF → punkt planu"><i aria-hidden="true">${App.icon("clip")}</i><span>Z biletu</span>
           <input type="file" id="pl-from-file" accept="image/*,application/pdf,.pkpass" multiple hidden></label>` : ""}
-      </div>`;
+      </div>
+      ${App.Replan ? `<button type="button" class="btn wide pl-change" id="pl-change">${App.icon("edit", "sm")} <span>Zmień plan lub daty</span></button>` : ""}`;
 
     // karta punktu: zdjęcie, kategoria, nazwa, adres, koszt, notatka
     const P = App.Places;
@@ -471,6 +472,7 @@
               <h3>${App.fmtDayLong(day)}</h3>
             </div>
             ${dayItems.length ? `<a class="icon-btn pl-dmap" href="#/mapa/${id}?d=${day}" aria-label="Mapa dnia: ${App.fmtDay(day)}">${App.icon("map")}</a>` : ""}
+            ${dayItems.length && App.Replan ? `<button type="button" class="icon-btn pl-dchg" data-chg="${day}" aria-label="Zmień dzień: ${App.fmtDay(day)}">${App.icon("edit")}</button>` : ""}
             <a class="icon-btn pl-add" href="#/plan/${id}/nowy?d=${day}" aria-label="Dodaj punkt: ${App.fmtDay(day)}">${App.icon("plus")}</a>
           </div>
           <div class="pl-list">${rows || `<a class="pl-empty" href="#/plan/${id}/nowy?d=${day}">+ Dodaj punkt planu</a>`}</div>
@@ -534,6 +536,12 @@
         const sel = view.querySelector("#pl-trip");
         if (sel) sel.onclick = () => tripSheet(trips, id, v => location.replace(`#/plan/${v}`));
         bindTripTabs(view, "pl-arch", x => `#/plan/${x}`);
+        if (App.Replan) {
+          App.Replan.bindBar(view);
+          const chg = view.querySelector("#pl-change");
+          if (chg) chg.onclick = () => App.Replan.open(id, ongoing ? today : trip.start, "rest");
+          view.querySelectorAll("[data-chg]").forEach(b => { b.onclick = () => App.Replan.open(id, b.dataset.chg, "one"); });
+        }
         if (ongoing) {
           // co minutę odśwież tylko kartę „Dziś” (liczniki „za X min”), bez przewijania strony
           timer = setInterval(() => {
