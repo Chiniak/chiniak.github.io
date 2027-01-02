@@ -314,7 +314,7 @@ const MIASTA={
    ['przedept',[[735,391],[744,391.6],[754,392.4],[766,391.6],[775,386],[781,381.5]],''],['przedept',[[729,394.4],[731,401],[735.5,410],[738,417.5]],''],['przedept',[[757,392.4],[754.5,401],[747,410.5],[740,417]],''],
    ['przedept',[[718,327],[709,333],[699,336.5],[688.5,344]],''],['przedept',[[709,362],[711.5,364.8]],''],['przedept',[[717.8,400],[711,405],[703,412],[697,419]],''],['przedept',[[741,305],[752,303.5],[764,304],[777,308.5]],''],
    // podjazd pod halę od Partyzantów i wyjazd z placu PKS na Lubelską
-   ['boczna',[[365.1,65.6],[365.5,61.5],uv(243.6,278.6),uv(245.3,275.9),uv(247.8,274.8),uv(256,274.8),uv(267.4,274.8)],'podjazd pod dworzec'],['dojazd',[uv(294,292),[415.5,38.6],[420.4,39.9],[433,32.3],[438.3,25],[439.4,15.7]],'wyjazd z dworca PKS'],['alejka',[uv(256.5,276.9),uv(254.2,285),uv(252.6,294)],''],['alejka',[uv(262.6,277.2),uv(258,283),uv(254.2,285)],''],
+   ['boczna',[[365.1,65.6],[365.5,61.5],uv(243.6,278.6),uv(245.3,275.9),uv(247.8,274.8),uv(256,274.8),uv(263.2,274.8),uv(264.9,275.4),uv(265.5,277.2),uv(265.5,290),uv(265.8,298.1),uv(266.8,303.5),uv(270,309.5),uv(273,313.1)],'ul. Dworcowa'],['dojazd',[uv(265.6,295.3),uv(271.4,295.3),uv(272.8,295.9),uv(273.4,297.4),uv(273.5,300)],'postój taksówek'],['boczna',[uv(292.5,291),uv(292.5,300),uv(292.5,306.2)],'wjazd na dworzec PKS'],['dojazd',[uv(297.4,292),uv(297.8,296.6),uv(301,300.4),[433,32.3],[438.3,25],[439.4,15.7]],'wyjazd z dworca PKS'],['alejka',[uv(256.5,276.9),uv(254.2,285),uv(252.6,294)],''],['alejka',[uv(262.6,277.2),uv(258,283),uv(254.2,285)],''],
    ['alejka',[[472,422.9],[496,423.3],[516,423.6]],''],['alejka',[[517.9,422.6],[517.6,431.9],[517,446],[516.5,464]],'']],
   strefy:OLSZTYN.strefy.filter(([k,q])=>!(k==='przem'&&q[0]===1209&&q[1]===4559)).map(([k,q])=>[k,'p',pary(q)]),woda:OLSZTYN.woda.map(pary),dzialki:OLSZTYN.dzialki,
   place:[
@@ -336,8 +336,8 @@ const MIASTA={
    {k:'parking',s:'asfalt',r:[700,365.4,17,4.7]},{k:'parking',s:'asfalt',r:[700,372.2,17,4.7]},{k:'parking',s:'asfalt',r:[700,379,17,4.7]},{k:'parking',s:'asfalt',r:[717.9,327,4.6,34]},
    // dworzec: chodniki pod halą i wzdłuż PKS, postój przed wejściem, plac odjazdowy, trawnik w pętli
    {k:'taras',s:'plytki',bez:1,p:uvR(251,270.6,274.4,273.4)},{k:'taras',s:'plytki',bez:1,p:uvR(266.6,272,274.4,299.4)},{k:'taras',s:'plytki',bez:1,p:uvR(271,289,287.6,301)},{k:'taras',s:'plytki',bez:1,p:uvR(280.2,264,286,296)},
-   {k:'droga',s:'asfalt',p:uvR(266.6,272.9,272.6,284.6)},{k:'droga',s:'asfalt',p:uvR(285.8,269.5,299,293.4)},
-   {k:'taras',s:'trawa',bez:1,p:[uv(246.4,276.9),uv(264.6,276.9),uv(264.6,298),uv(258.9,296.8),uv(250.7,294.7),uv(245.1,291),uv(243,288.5),uv(244.6,280)]},{k:'taras',s:'trawa',bez:1,p:[[382,70],[376,66.3],[381.3,65.5],[402.4,54.7],[425.4,46.1],[437.5,40.4],[441.2,47.6],[427.8,55.7],[391.9,75.5],[388,74.3]]},
+   {k:'droga',s:'asfalt',p:uvR(266.6,272.9,272.6,284.6)},{k:'droga',s:'asfalt',p:uvR(267.4,293.1,272.9,295.3)},{k:'droga',s:'asfalt',p:uvR(285.8,269.5,299,293.4)},
+   {k:'taras',s:'trawa',bez:1,p:[uv(246.4,276.9),uv(264.2,276.9),uv(264.2,298),uv(258.9,296.8),uv(250.7,294.7),uv(245.1,291),uv(243,288.5),uv(244.6,280)]},{k:'taras',s:'trawa',bez:1,p:[[382,70],[376,66.3],[381.3,65.5],[402.4,54.7],[425.4,46.1],[437.5,40.4],[441.2,47.6],[427.8,55.7],[391.9,75.5],[388,74.3]]},
    // Urania: dwa parkingi (ok. 200 miejsc), wjazd z dojazdu i z alei, taras przed halą, placyk z rzeźbą
    {k:'parking',s:'asfalt',r:[472,417.9,44,4.4]},{k:'droga',s:'asfalt',p:[[515.9,418.6],[518.4,418.6],[518.4,421.2],[515.9,421.2]]},
    {k:'parking',s:'trylinka',r:[502.6,436.4,13,4.6]},{k:'parking',s:'trylinka',r:[502.6,443.4,13,4.6]},{k:'parking',s:'trylinka',r:[502.6,450.4,13,4.6]},
@@ -347,7 +347,7 @@ const MIASTA={
   // obrysy trybun z planu to nie domy: tu nie powstają działki [x0,y0,x1,y1]; bezdrzew: wielokąty bez drzew
   puste:[[362,5,400,56],[400,20,425,50],[700,300,780,418],[11,449,50,491],[57,447,71,463],[92,438,108,452]],bezdrzew:[uvR(222,236,330,267),uvR(244,262,301,300),[[11,454],[38,454],[38,478],[11,478]],[[704,384],[738,384],[738,396],[704,396]],[[684,310],[717,299],[725,321],[692,332]],[[700,336],[717,336],[717,354],[700,354]]],
   boiska:[[[[685.6,310.5],[716.8,300],[723.4,320.2],[692.6,331.1]],'trawa'],[[[701,337],[715.6,337],[715.6,353],[701,353]],'asfalt']],
-  drzewa:[...[[388,70,6],[396,65,6],[399,68,3],[403,61,6],[406,64,6],[410,58,3],[413,61,6],[417,54,6],[420,57,6],[424,51,3],[427,53,6],[431,46,6],[436,45,6]],...[[249,279.4,6],[253,279,6],[257.2,281.6,6],[257.4,286,6],[256,290.4,3],[257.6,292.4,6],[253.6,290.2,6],[249,284,3],[247.9,281.6,6],[267.6,292.6,6],[261.6,282,6],[262,287,3],[262.4,292,6],[249.6,271.6,3],[247.4,270.4,6]].map(([u,v,g])=>[...uv(u,v).map(Math.floor),g]),[40,459,6],[45,462,6],[41,464,3],[46,457,6],[46,471,6],[44,472,3],[13,452,3],[18,453,6],[26,452,6],[34,451,3],[39,452,6],[18,486,6],[22,488,6],[26,486,5],[30,488,6],[33,487,3],[48,487,6],[59,451,6],[62,451,6],[65,452,6],[60,455,3],[63,455,6],[58,458,6],[61,458,6],[64,459,3],[98,446,6],[102,450,6],[99,448,3],...[701,705,709,713].map(x=>[x,385]),...[330,335,340,345,350,355,360].map(y=>[716,y])],
+  drzewa:[...[[388,70,6],[396,65,6],[399,68,3],[403,61,6],[408.5,62.5,6],[410,58,3],[413,61,6],[417,54,6],[420,57,6],[424,51,3],[427,53,6],[431,46,6],[436,45,6]],...[[249,279.4,6],[253,279,6],[257.2,281.6,6],[257.4,286,6],[256,290.4,3],[257.6,292.4,6],[253.6,290.2,6],[249,284,3],[247.9,281.6,6],[261.6,282,6],[262,287,3],[262.4,292,6],[249.6,271.6,3],[247.4,270.4,6]].map(([u,v,g])=>[...uv(u,v).map(Math.floor),g]),[40,459,6],[45,462,6],[41,464,3],[46,457,6],[46,471,6],[44,472,3],[13,452,3],[18,453,6],[26,452,6],[34,451,3],[39,452,6],[18,486,6],[22,488,6],[26,486,5],[30,488,6],[33,487,3],[48,487,6],[59,451,6],[62,451,6],[65,452,6],[60,455,3],[63,455,6],[58,458,6],[61,458,6],[64,459,3],[98,446,6],[102,450,6],[99,448,3],...[701,705,709,713].map(x=>[x,385]),...[330,335,340,345,350,355,360].map(y=>[716,y])],
   // kępy drzew i krzaków [x,y,promień,drzewa,krzaki,gatunek: 3 brzoza, 4 topola, 5 świerk, 6 lipa]
   kepy:[[707,394,5,7,8,3],[702,404,4,4,7,6],[713,414,3.4,4,5,6],[743,399,4.4,6,8,3],[727,413,3,3,5,6],[763,399,5,6,8,6],[773,393,3.2,4,5,5],[761,412,5,7,9,3],[774,407,4.6,6,7,5],[748,390,2.4,0,5,6],
    [692,391,4,5,6,5],[690,372,4.6,6,8,6],[689,358,3.6,4,6,3],[708,357.5,3,2,6,6],[696,346,3,3,5,3],[721,323,2,1,4,6],[748,309,3.4,4,6,6],[757,299.5,4,6,6,3],[768,311,3.6,4,7,5],[773,302,3,3,5,6],[735,302,3.4,4,5,3],[693,305,4,5,6,6],[727,306,3,4,4,5]],
@@ -366,13 +366,14 @@ const MIASTA={
   // skarpa: nasyp opadający ku drugiej krawędzi
   skarpy:[[[466,423.7],[512,424.3],[506.6,428.42],[469.8,428.42]],[[460.4,422.5],[466,423.7],[469.8,428.42],[464.8,431]]],
   // bryły ustawione skosem, równolegle do torów: [sprite, u, v, pół długości, pół głębokości]
-  bryly:[['ob_pks',277.2,280.37,3.34,9.3],['ob_biurowiec',270.1,289.1,1.44,3.38],['ob_wiatapks',284.75,282.6,1,9.7],['ob_taxi',267.2,285.4,.2,.2],['ob_przyst',252.4,277.75,.9,.3],['ob_przyst',258.3,294.1,.9,.3],['ob_przyst',285.9,301.4,.9,.3],
+  bryly:[['ob_pks',277.2,280.37,3.34,9.3],['ob_biurowiec',270.1,289.1,1.44,3.38],['ob_wiatapks',284.75,282.6,1,9.7],['ob_taxi',267.2,285.4,.2,.2],['ob_taxi',267.1,293.1,.2,.2],['ob_przyst',252.4,277.75,.9,.3],['ob_przyst',258.3,294.1,.9,.3],['ob_przyst',285.9,301.4,.9,.3],
    ...PERONY.flatMap(([f,u0,n,a,b])=>Array.from({length:n},(_,i)=>{const u=u0+i*6.53;return['ob_peronw'+(i<a||i>=b?3:[0,1,0,2][(i-a)%4]),u,f(u),3.27,.91]})),
    ...[[0,277.2],[1,282.4],[2,287.6],[3,292.8],[4,298]].map(([i,v])=>['ob_autobus'+i%2,287.9+(i%2)*.15,v-3.1+(i>2?-.1:0),1.68,.4]).slice(0,4),['ob_autobus1',296.5,274,1.68,.4],['ob_autobus0',296.5,276.2,1.68,.4],['ob_autobus2',252.6,275.6,1.7,.4,1],
    ...[['a',0],['b',1],['c',2]].map(([k,i])=>['ob_en57'+k,262+i*6.55,255.25-i*.02,3.24,.46]),['ob_eu07',261.3,251.45,2.5,.46],...[0,1,2,3].map(i=>['ob_wagon',253.2-i*7.75,251.15-i*.2,3.8,.46]),...[0,1].map(i=>['ob_wagon',281.3+i*7.75,246.75+i*.2,3.8,.46]),
-   ['ob_stoisko0',275.3,295.2,.8,.34],['ob_stoisko1',278.1,295.2,.8,.34],['ob_stoisko3',280.9,295.2,.8,.34],['ob_stoisko2',256.3,271.75,.8,.34],['ob_stoisko4',277.4,297.5,2.55,.3]],
+   ['ob_stoisko0',275.6,295.2,.8,.34],['ob_stoisko1',278.1,295.2,.8,.34],['ob_stoisko3',280.9,295.2,.8,.34],['ob_stoisko2',256.3,271.75,.8,.34],['ob_stoisko4',277.9,297.5,2.55,.3]],
   // auta na postoju pod PKS (przodem do skrzydła) i taksówki przy pętli; białe linie stanowisk
-  postoje:[...Array.from({length:10},(_,i)=>[...uv(271.5,276+i*.92),Math.atan2(-DW[1],DW[0])])],
+  postoje:[...[[268.5,294.05],[270.2,294.05],[271.9,294.05]].map((q,i)=>[...uv(...q),Math.atan2(-DW[1],DW[0]),11+i%2]),...[[267.7,277.2],[267.7,279.1],[267.7,281]].map((q,i)=>[...uv(...q),Math.atan2(DW[0],DW[1]),12-i%2]),   // postój taksówek pod biurowcem
+   ...Array.from({length:10},(_,i)=>[...uv(271.5,276+i*.92),Math.atan2(-DW[1],DW[0])])],
   linie:[...Array.from({length:11},(_,i)=>[...uv(270.4,275.54+i*.92),...uv(272.5,275.54+i*.92)]),...Array.from({length:12},(_,i)=>[...uv(286,273.3+i*1.656),...uv(289.8,273.3+i*1.656)])],
   rek:[...[[252.8,271.8,2],[259.4,271.8,2],[264.6,271.8,2],[275.4,291,2],[278.6,291,2],[281.9,275,1],[281.9,279,1],[281.9,283,1],[281.9,287,1]].map(([u,v,k])=>['lawka',...uv(u,v),k]),...[[262.2,272.2],[267.4,273.6],[274.6,292.4],[280,292.4]].map(q=>['plakat',...uv(...q)]),
    ...[[254.6,272.3],[268.9,273.4],[271.4,273.4],[268.2,287.2],[266.9,290],[276.8,290.8],[283,292.8]].map(q=>['donica',...uv(...q)]),...[247.5,248.7,249.9,255.2,256.4,257.6].map(u=>['krzak',...uv(u,277.8)]),...[[393.5,69],[434.6,46.4]].flatMap(([x,y])=>Array.from({length:8},(_,i)=>['krzak',x+1.7*Math.cos(i*.785),y+1.7*Math.sin(i*.785)])),
@@ -389,7 +390,7 @@ const MIASTA={
    ...[[460.4,439.6],[466.6,439.6],[463.4,433],[470,437],[485,431.4],[492,431.4]].map(([x,y],i)=>['lawka',x,y,i<2?i*2:2]),
    ...Array.from({length:20},(_,i)=>['krzak',476.8+i*1.25,428.05]),...Array.from({length:13},(_,i)=>['krzak',502,437+i*1.35]),...Array.from({length:8},(_,i)=>['krzak',460.5+i*1.35,441.6+i*.1])],
   miejsca:[[364,22,418,52,'Dworzec Główny PKP i PKS'],[457,417,519,468,'hala Urania'],[696,310,780,396,'stadion OSiR']],
-  lampy:[[391,70],[401,64.5],[410,60],[420,54.6],[430,49],...[[251.5,272.3],[258,272.3],[264.8,272.2],[268,275.2],[268,280],[267.6,285],[274.4,290.6],[279.6,291],[283.2,294.6],[286,299],[282,270],[282.2,277],[282.2,285],[298.4,271],[298.4,279],[298.4,287],[292.4,293.2],[253.9,284.3],[249,288.6],[259.6,281]].map(q=>uv(...q)),[38.8,475.4],[38.8,469.4],[46,475.2],[30,478.6],[14.6,478.5],[48.4,482.4],[20,478.6],[88.1,448.7],[91.9,448.7],[88.1,443.9],[91.9,443.9],[88.1,439.6],[91.9,439.6],[69.4,452.2],[69,455],[68.5,457.7],[68,460.4],[76.3,451.6],[75.9,454.7],[75.4,457.6],[75,460.6],[74,448.3],[94.6,440.6],[99.3,443.6],[106.4,448.5],[95.8,448.9],[101.2,451.9],
+  lampy:[[391,70],[397.6,62.9],[410,60],[420,54.6],[430,49],...[[251.5,272.3],[258,272.3],[264.8,272.2],[268,275.2],[268,280],[267.6,285],[274.4,290.6],[279.6,291],[283.2,294.6],[286,299],[282,270],[282.2,277],[282.2,285],[298.4,271],[298.4,279],[298.4,287],[290.6,294.1],[253.9,284.3],[249,288.6],[259.6,281]].map(q=>uv(...q)),[38.8,475.4],[38.8,469.4],[46,475.2],[30,478.6],[14.6,478.5],[48.4,482.4],[20,478.6],[88.1,448.7],[91.9,448.7],[88.1,443.9],[91.9,443.9],[88.1,439.6],[91.9,439.6],[69.4,452.2],[69,455],[68.5,457.7],[68,460.4],[76.3,451.6],[75.9,454.7],[75.4,457.6],[75,460.6],[74,448.3],[94.6,440.6],[99.3,443.6],[106.4,448.5],[95.8,448.9],[101.2,451.9],
    [699.4,371.1],[708.6,371.1],[717.4,371.1],[700,379.1],[708.6,379.1],[716.6,379.1],[722.9,330],[722.9,339],[722.9,348],[722.9,357],[727.9,328],[727.9,338],[727.9,348],[727.9,358],[727.9,368],[723.4,380],[732,380],[728.2,386.4],[734.4,391],[724,394],[711.4,386.4],[705.2,391],[715.6,394],[472.4,417.5],[481,422.6],[490,422.6],[499,422.6],[508,422.6],[516,431.2],[503,442.2],[509,442.2],[515,442.2],[503,449.2],[509,449.2],[515,449.2],[509,455.6],[503.6,433.6],[474.5,431],[488.5,432.6],[467.5,440.5],[468,452],[460.4,433],[489,465.2],[478,465],[500,465.5]],
   // [sprite, x, y, 1 = dokładnie w tym miejscu]
   ob:[['ob_kasa',713.6|0,383,1],['ob_kasa',724,383,1],['ob_brama',88,445,1],['ob_gazeta',64,447,1],['ob_basteja',11,456,1],['ob_murz_h',19,455,1],['ob_murz_h',31,455,1],['ob_murz_v',42,456,1],['ob_zamek',20,458,1],['ob_przygrodek',17,479,1],['ob_amfi',35,479,1],['ob_stary',69,490,1],['ob_ewang',57,466,1],['ob_katedra',106,485,1],...[64,64,63,63,63,62,62,62].map((x,i)=>['ob_rynv'+i%6,x-5,481+i*3,1]),['ob_rynh0',66,473,1],['ob_rynh1',69,473,1],['ob_rynh2',72,474,1],['ob_staromiejska',75,474,1],['ob_ratusz',93,394,0],['ob_kosciol',258,338,0],['ob_kosciol',137,167,0],['ob_kosciol',674,289,0],['ob_kosciol',424,79,0],
@@ -518,6 +519,9 @@ function build(m){
   for(let s=70;s<st.L-30;s+=kr){z=-z;for(const q of st.k==='aleja'?[1,-1]:[z]){const [x,y]=naOsi(st,s,q*(st.w/2+6));if(st.k==='schodnia'&&y<394.4*T)continue;if((plan.bezlamp||[]).some(b=>x>b[0]*T&&x<b[2]*T&&y>b[1]*T&&y<b[3]*T))continue;if(x>8&&y>8&&x<MW-8&&y<MH-8&&!(fAt(x,y)&1)&&free(x,y))lamps.push([x,y])}}
   if(st.tory)for(let s=150;s<st.L-60;s+=300)for(const q of[1,-1]){const [x,y]=naOsi(st,s,q*(st.w/2+8));if(x>8&&y>8&&x<MW-8&&y<MH-8&&!(fAt(x,y)&1)&&free(x,y))slupy.push([x,y,st,s])}}
  for(const [x,y] of plan.lampy||[])if(free(x*T,y*T))lamps.push([x*T,y*T]);
+ for(let i=lamps.length-1,sz=new Map(),kl=(x,y)=>(x/64|0)+','+(y/64|0);i>=0;i--){const [x,y]=lamps[i];let bl=0;       // przy skrzyżowaniach lampy dwóch ulic wypadają obok siebie: zostaje jedna
+  for(let a=-64;a<=64;a+=64)for(let b=-64;b<=64;b+=64)for(const q of sz.get(kl(x+a,y+b))||[])if(Math.hypot(q[0]-x,q[1]-y)<46)bl=1;
+  if(bl)lamps.splice(i,1);else{const k=kl(x,y);sz.has(k)?sz.get(k).push([x,y]):sz.set(k,[[x,y]])}}
  for(const p of place)if(!/parking|droga|taras/.test(p.k))p.q.forEach((a,i)=>{const c=p.q.reduce((s,v)=>[s[0]+v[0]/p.q.length,s[1]+v[1]/p.q.length],[0,0]),x=a[0]+(c[0]-a[0])*.12,y=a[1]+(c[1]-a[1])*.12;if(free(x,y)&&!lamps.some(l=>Math.hypot(l[0]-x,l[1]-y)<70))lamps.push([x,y])});
  // pasy tylko na asfalcie i nie wszędzie
  for(const st of ulice)for(const c of st.cx)c.pasy=c.zawsze||st.s==='asfalt'&&(st.r>=4?rng()<.85:rng()<.55)?1:0;
@@ -1033,18 +1037,19 @@ function newState(mi){
 
 // Zaparkowane auta: przy krawężnikach (na osiedlu kołem na chodniku) i na parkingach, głównie Maluchy.
 // Własny generator losowy, żeby nie zmieniać reszty układu miasta.
-function parkCars(m){const r=mulberry(m.seed*17+5),mal=CARCOL.map((c,i)=>c.m==='maluch'?i:-1).filter(i=>i>=0),inne=CARCOL.map((c,i)=>c.m==='maluch'?-1:i).filter(i=>i>=0);let km=(r()*mal.length)|0,n=0;
+function parkCars(m){const r=mulberry(m.seed*17+5),mal=CARCOL.map((c,i)=>c.m==='maluch'?i:-1).filter(i=>i>=0),inne=CARCOL.map((c,i)=>c.m==='maluch'||c.taxi?-1:i).filter(i=>i>=0);let km=(r()*mal.length)|0,n=0;
  const sp=[],blis=(x,y)=>Math.hypot(x-startC.x,y-startC.y);
  for(const st of ulice){if(!jezdna(st)||st.tory||st.r<1)continue;const os=st.s==='plyty'||st.s==='trylinka';
   for(const z of st.w<62?[r()<.5?1:-1]:[1,-1])for(let s=50;s<st.L-50;s+=47){if(przyWezle(st,s,24))continue;const [x,y,tx,ty]=naOsi(st,s+(r()-.5)*5,z*(st.w/2-(os?3:10)));sp.push([os?.5:st.r>=4?.16:.34,x,y,Math.atan2(ty,tx)])}}
  for(const p of place)if(p.r){const [x,y,w,h]=p.r.map(v=>v*T),poz=w>=h;for(let k=13.5;k<(poz?w:h)-8;k+=27)for(const b of[0,1])sp.push([1.1,...(poz?[x+k,b?y+h-24:y+24,Math.PI/2]:[b?x+w-24:x+24,y+k,0]),1])}
- for(const [x,y,a] of plan.postoje||[])sp.push([1.3,x*T,y*T,a,2]);
+ for(const [x,y,a,ci] of plan.postoje||[])sp.push([ci?9:1.3,x*T,y*T,a,2,ci]);
  for(let i=sp.length-1;i>0;i--){const j=(r()*(i+1))|0;[sp[i],sp[j]]=[sp[j],sp[i]]}
+ sp.sort((a,b)=>(b[5]?1:0)-(a[5]?1:0));      // taksówki na postoju najpierw, zanim skończy się limit aut
  const pierw=sp.filter(p=>free(p[1],p[2])&&blis(p[1],p[2])>90).sort((a,b)=>blis(a[1],a[2])-blis(b[1],b[2]))[0];if(pierw)sp.unshift([2,...pierw.slice(1)]);      // zawsze jedno auto blisko startu
  const zaj=S.ents.filter(e=>!e.gone&&/^(car|bike|bin|kiosk|phone|stop|bench)$/.test(e.k));
- for(const [p,x,y,a,pr] of sp){if(r()>p*.62||n>=1500)continue;if(x<20||y<20||x>MW-20||y>MH-20||!free(x,y)||Math.hypot(x-goal.zx,y-goal.zy)<goal.r+20||pr!==2&&przyDrz(x,y,38))continue;
+ for(const [p,x,y,a,pr,tx] of sp){if(r()>p*.62||n>=1500)continue;if(x<20||y<20||x>MW-20||y>MH-20||!free(x,y)||Math.hypot(x-goal.zx,y-goal.zy)<goal.r+20||pr!==2&&przyDrz(x,y,38))continue;
   if(zaj.some(e=>Math.hypot(e.x-x,e.y-y)<(e.k==='stop'?80:e.k==='car'?(pr&&e.pr?25:43):30)))continue;
-  const ci=p===2?0:r()<.8?mal[km++%mal.length]:inne[(r()*inne.length)|0],c=add({k:'car',x,y,a:a+(r()<.35?Math.PI:0),driver:0,path:[],ci,v:0,hp:60,mhp:60,burn:0,wreck:0});c.pr=pr?1:0;zaj.push(c);n++}}
+  const ci=tx?tx:p===2?0:r()<.8?mal[km++%mal.length]:inne[(r()*inne.length)|0],c=add({k:'car',x,y,a:a+(r()<.35&&!tx?Math.PI:0),driver:0,path:[],ci,v:0,hp:60,mhp:60,burn:0,wreck:0});c.pr=pr?1:0;zaj.push(c);n++}}
 
 /* ---------- helpers ---------- */
 function msg(t){const d=document.createElement('div');d.textContent=t;const box=$('toast');box.appendChild(d);while(box.children.length>5)box.firstChild.remove();setTimeout(()=>d.remove(),5200)}
@@ -1965,7 +1970,8 @@ const C3Q=[];function doliczaj3(){const f=C3Q.shift();if(!f)return;f();window.re
 // Auta z polskich ulic lat 90.: Fiat 126p „Maluch”, FSO Polonez, Nysa 522.
 const CARCOL=[{m:'maluch',col:'#b8352f',pasek:1,pl:1,nr:1},{m:'polonez',col:'#d6c49a'},{m:'nysa',col:'#8cc4e6'},{m:'maluch',col:'#e6e2d6',rdza:1,nr:2},
  {m:'polonez',col:'#7a2e2a'},{m:'maluch',col:'#2f6fb8',fl:1,nr:3},{m:'polonez',col:'#4d5f44'},{m:'maluch',col:'#d9a531',bag:1,pl:1,nr:4},
- {m:'maluch',col:'#4f7d4c',nr:5},{m:'maluch',col:'#cf6a2e',pasek:1,nr:6},{m:'maluch',col:'#9dc0d4',fl:1,rdza:1,nr:7}];
+ {m:'maluch',col:'#4f7d4c',nr:5},{m:'maluch',col:'#cf6a2e',pasek:1,nr:6},{m:'maluch',col:'#9dc0d4',fl:1,rdza:1,nr:7},
+ {m:'polonez',col:'#e9e4d4',taxi:1},{m:'polonez',col:'#3f6a8c',taxi:1}];
 const VW=100,VH=76,VAX=50,VAY=48;
 function carView(ang){const ca=Math.cos(ang),sa=Math.sin(ang),rot=p=>[p[0]*ca-p[1]*sa,p[0]*sa+p[1]*ca,p[2]],pj=w=>[w[0]-w[1],(w[0]+w[1])/2-w[2]];return{rot,pj,pr:p=>pj(rot(p))}}
 function carShadow(g,pr,L,W){g.fillStyle='rgba(0,0,0,.5)';g.beginPath();[[-L,-W],[L,-W],[L,W],[-L,W]].forEach((q,i)=>{const p=pr([q[0],q[1],0]);i?g.lineTo(...p):g.moveTo(...p)});g.closePath();g.fill()}
@@ -2002,6 +2008,10 @@ function renderCar(ang,spec,state,pol){
   poly(g,f.pts,kc(body,f.k*.9));
   if(f.n==='l'||f.n==='r'){carGlass(g,f,burnt,smash,[.1,.92,.12,.88]);f.q(.52,.56,.1,.9,kc(body,f.k*.9));f.q(.12,.16,.1,.9,kc(body,f.k*.9))}
   else carGlass(g,f,burnt,smash,[.07,.93,.08,.9])});
+ if(spec.taxi&&!burnt){            // podświetlana lampa TAXI na dachu
+  solid(g,rot,pj,[-10.5,-5,-6,6,18.6],[-10.2,-5.3,-5.8,5.8,22.6],f=>poly(g,f.pts,kc('#ffe27a',f.n==='top'?1.15:1)));
+  const ca=Math.cos(ang),sa=Math.sin(ang),z=ca+sa>0?-1:1,A=pr([z<0?-5.2:-10.3,-z*5.8,19.1]),B=pr([z<0?-5.2:-10.3,z*5.8,19.1]);
+  if(Math.abs(B[0]-A[0])>6){g.save();g.transform((B[0]-A[0])/11.6,(B[1]-A[1])/11.6,0,1,A[0],A[1]);g.fillStyle='#16130a';g.font='800 4.1px Barlow,sans-serif';g.textAlign='center';g.fillText('TAXI',5.8,0);g.restore()}}
  if(burnt)carSoot(g,pr,5,12);
  return c;
 }
