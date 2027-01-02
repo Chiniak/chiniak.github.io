@@ -7,12 +7,12 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 | nr | miejsce | stan |
 |---|---|---|
 | 1 | Hala Urania | zrobione, zatwierdzone |
-| 2 | Stadion i otoczenie | zrobione, do zatwierdzenia |
-| 3 | Targ Rybny i Wysoka Brama | zrobione, do zatwierdzenia |
-| 4 | Stary ratusz i rynek | zrobione, do zatwierdzenia |
-| 5 | Zamek, amfiteatr i park Podzamcze | zamek z amfiteatrem zrobiony i zatwierdzony |
+| 2 | Stadion i otoczenie | zrobione, zatwierdzone |
+| 3 | Targ Rybny i Wysoka Brama | zrobione, zatwierdzone |
+| 4 | Stary ratusz i rynek | zrobione, zatwierdzone |
+| 5 | Zamek, amfiteatr i park Podzamcze | zrobione, zatwierdzone |
 | 6 | Dworzec Główny i PKS | zrobione, zatwierdzone |
-| 7 | Plac Dunikowskiego („szubienice”) i planetarium | zrobione |
+| 7 | Plac Dunikowskiego („szubienice”) i planetarium | zrobione, zatwierdzone |
 | 8 | Osiedla bloków: podwórka, place zabaw, parkingi | zrobione, do zatwierdzenia |
 | 9 | Podwórka kamienic i garaże | |
 
@@ -112,3 +112,11 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 - Wieżowce składają się z modułów po jednej klatce (16,3 m): 33 m to 2 klatki, 49 m to 3, 65 m to 4, czyli dwa dwuklatkowe złączone (np. Dworcowa 58). Punktowce ok. 34 x 17 m (Dworcowa 10-18, Kołobrzeska 13) mają osobny, głębszy model.
 - Modele na każdy kąt robi `gra.py` (`bl`, `wz`, `pk`, `pw`, `pm`, `mu` + numer kąta). Po zmianie kątów trzeba je wyrenderować od nowa i wkleić `osadz.py`.
 
+
+## Dworcowa 58 i okolica (pamięć autora)
+
+- Czarny żwirowy parking za blokiem, główny wjazd od Dworcowej (`zwir` w `MIASTA.olsztyn`); przed nim dwa małe brązowe sklepiki (`ob_sklepik0/1`, napisy [Z]).
+- Wydeptana ścieżka od bloku do skrzyżowania Dworcowej z Żołnierską.
+- Nie było: Dworcowej 48A oraz Żołnierskiej 41A i 41B (`niema`), tylko trawnik.
+
+Mapa postępu: `node narzedzia/mapa/zrob.js katalog`, potem wysłać katalog jako artefakt; stany miejsc są w tablicy `M` w `narzedzia/mapa/index.html`.

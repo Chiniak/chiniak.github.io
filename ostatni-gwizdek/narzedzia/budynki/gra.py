@@ -1528,7 +1528,34 @@ def bez_dodatkow(f):        # bez graffiti i bez ladowiska na dachu szpitala
     return g
 
 
-for _n, _f in (("kosciol", ob_kosciol), ("szpital", ob_szpital), ("komenda", ob_komenda), ("ratusz", ob_ratusz),
+def ob_sklepik(nr):         # maly brazowy sklepik z lat 90. przy Dworcowej: deski, krata, blaszany daszek
+    def f(sc):
+        rng = np.random.default_rng(580 + nr); PP = T.PPM; L, D, h = 6.0, 4.4, 2.9; br = [(98, 66, 42), (84, 58, 40)][nr]
+        def deski(l, front):
+            W, H = int(l * PP), int(h * PP); im = Image.new("RGB", (W, H), br); d = ImageDraw.Draw(im); n = int(l / .16)
+            for i in range(n):
+                k = rng.uniform(.82, 1.12); d.rectangle([i * W / n, 0, (i + 1) * W / n - 2, H], fill=tuple(int(c * k) for c in br)); d.line([i * W / n, 0, i * W / n, H], fill=tuple(int(c * .5) for c in br), width=2)
+            d.rectangle([0, H - .3 * PP, W, H], fill=(70, 68, 66))
+            if front:
+                q = lambda a, b, c, e, k: d.rectangle([a * PP, H - e * PP, c * PP, H - b * PP], fill=k)
+                a = .55 if nr else 2.2; q(a - .08, .92, a + 3.28, 2.28, (52, 36, 26)); q(a, 1, a + 3.2, 2.2, (255, 206, 120))
+                for i in range(26): x = a + .1 + rng.uniform(0, 2.95); y = 1.02 + .4 * rng.integers(0, 3); q(x, y, x + rng.uniform(.07, .16), y + rng.uniform(.14, .3), tuple(int(v) for v in rng.uniform(70, 200, 3)))
+                for y in (1.4, 1.8): q(a, y - .03, a + 3.2, y, (110, 74, 44))
+                for x in np.arange(a, a + 3.25, .2): q(x - .018, 1, x + .018, 2.2, (40, 42, 46))
+                x = 4.4 if nr else .6; q(x - .07, 0, x + 1.07, 2.2, (46, 32, 24)); q(x, .05, x + 1, 2.13, (66, 44, 30)); q(x + .18, 1.15, x + .82, 1.95, (250, 200, 116)); q(x + .84, .95, x + .9, 1.1, (190, 186, 170))
+            return sc.texture(T.weather(im, rng, dirt=.3))
+        G.wall(sc, (L, D), (0, D), 0, h, deski(L, True)); G.wall(sc, (0, 0), (L, 0), 0, h, deski(L, False)); G.wall(sc, (L, 0), (L, D), 0, h, deski(D, False)); G.wall(sc, (0, D), (0, 0), 0, h, deski(D, False))
+        dach = B.solid(sc, (62, 52, 46)); be = B.solid(sc, (120, 118, 112)); G.box(sc, -.2, -.2, h, L + .2, D + .75, h + .22, {"n": dach, "e": dach, "s": dach, "w": dach, "t": sc.texture(T.roof_tar(rng), wrap=True, key="tars")}, tile=5)
+        from PIL import ImageFont
+        sz = Image.new("RGB", (900, 150), (224, 210, 170)); d = ImageDraw.Draw(sz); fo = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 104); d.text((450, 74), ["SPOŻYWCZY", "WARZYWA"][nr], font=fo, fill=(120, 40, 30), anchor="mm"); d.rectangle([4, 4, 895, 145], outline=(120, 40, 30), width=6)
+        G.wall(sc, (5.1, D + .78), (.9, D + .78), h + .02, h + .72, sc.texture(sz)); G.box(sc, .9, D + .66, h + .02, 5.1, D + .76, h + .72, dach)
+        x = 4.4 if nr else .6; G.box(sc, x - .2, D, 0, x + 1.2, D + .7, .16, be); G.box(sc, L - .9, D * .35, h + .2, L - .5, D * .35 + .4, h + .9, be)
+        for i in range(3): a = (2.4 if nr else 4.1) + i * .5; G.box(sc, a, D + .12, 0, a + .44, D + .5, .3, B.solid(sc, [(150, 50, 40), (60, 92, 60), (150, 130, 60)][i]))
+        obrot(sc, L); return {"tiles": [2, 2]}
+    return f
+
+
+for _n, _f in (("sklepik0", ob_sklepik(0)), ("sklepik1", ob_sklepik(1)), ("kosciol", ob_kosciol), ("szpital", ob_szpital), ("komenda", ob_komenda), ("ratusz", ob_ratusz),
                ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("basteja", ob_basteja), ("murz_h", ob_murz(12, 1)), ("murz_v", ob_murz(1, 7)), ("przygrodek", ob_przygrodek), ("amfi", ob_amfi), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", ob_dworzec), ("pks", ob_pks), ("biurowiec", ob_biurowiec), ("taxi", ob_taxi), ("szubienice", ob_szubienice), ("murp", ob_murp), ("planetarium", ob_planetarium), ("przyst", ob_przyst), *[(f"peronw{k}", ob_peronw(k)) for k in range(4)], *[(k, ob_wagon(k)) for k in ("en57a", "en57b", "en57c", "eu07", "wagon")], *[(f"autobus{k}", ob_autobus(k)) for k in range(3)], ("wiatapks", ob_wiatapks), *[(f"stoisko{k}", ob_stoisko(k)) for k in range(5)], ("stadion", ob_stadion), ("kasa", ob_kasa), ("gazeta", ob_gazeta), ("katedra", ob_katedra), ("ewang", ob_ewang), *[(f"rynv{k}", ob_ryn("v", k, 3)) for k in range(6)], *[(f"rynh{k}", ob_ryn("h", k + 1, 3)) for k in range(3)], ("staromiejska", ob_ryn("h", 3, 5, "RESTAURACJA STAROMIEJSKA")), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
     JOBS["ob_" + _n] = (bez_dodatkow(_f), "ob", None)
 for _o in ("h", "v"):

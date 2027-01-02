@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<title>Mapa postępu Olsztyna</title>
+<meta name="claude:search" content="Interaktywna mapa postępu prac nad miastem z gry Ostatni gwizdek: nocny Olsztyn z lat 90. w rzucie izometrycznym. Mapę można przesuwać, przybliżać, szukać po adresie i przeskakiwać między miejscami gotowymi, czekającymi na zatwierdzenie i zaplanowanymi. Kliknięcie w mapę podaje najbliższy adres i kratkę do skopiowania.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap">
+<style>
+:root{--bl:#1d4a9c;--bd:#153878;--w:#fff;--p:#c9d8f2;--a:#ff6a4d;--noc:#0a0c10}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{color-scheme:dark;background:var(--noc);color:var(--w);font:500 16px/1.45 Barlow,Arial,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 360px;overflow:hidden}
+#m{position:relative;overflow:hidden;touch-action:none;cursor:grab;background:var(--noc);outline-offset:-3px}
+#m:active{cursor:grabbing}
+#s{position:absolute;left:0;top:0;transform-origin:0 0}
+#s img{position:absolute;display:block;user-select:none;-webkit-user-drag:none;filter:brightness(1.45)}[hidden]{display:none!important}
+#s svg{position:absolute;left:0;top:0;pointer-events:none}
+#pin button{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px;border:0;background:none;padding:5px;cursor:pointer}
+#pin b{display:grid;place-items:center;height:34px;background:var(--bl);border:2px solid var(--w);border-radius:5px;color:#fff;font:700 18px/1 Barlow,Arial;box-shadow:0 2px 8px #000a}
+#pin .sprawdz b{background:var(--a);color:#240a04}#pin .plan b{background:#e8ecf3;color:#22334f;border-color:#22334f}
+#pin .on b{outline:3px solid #fff;outline-offset:3px}
+#tu{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px;border:3px solid var(--a);border-radius:50%;pointer-events:none}
+#z{position:absolute;right:12px;top:12px;display:grid;gap:6px}
+#z button{width:44px;height:44px}
+button,input{font:600 16px Barlow,Arial,sans-serif}
+#z button,#kop{border:0;border-radius:5px;background:var(--bl);color:#fff;cursor:pointer}
+#z button{font-size:22px}
+#inf{position:absolute;left:12px;bottom:12px;display:flex;gap:12px;align-items:center;background:var(--bd);padding:8px 8px 8px 14px;border-radius:5px;max-width:calc(100% - 24px)}
+#kop{min-height:44px;padding:0 14px;background:#fff;color:var(--bd)}
+aside{background:var(--bl);overflow-y:auto;padding:22px 20px;display:flex;flex-direction:column;gap:18px}
+h1{font:700 34px/1.05 Barlow,Arial;margin:0}
+h2{font:700 22px/1.15 Barlow,Arial;margin:0 0 6px}
+p{margin:0}.m{color:var(--p)}
+#pas{display:grid;grid-auto-flow:column;gap:3px;margin-top:12px}#pas i{height:12px;background:#fff}#pas .sprawdz{background:var(--a)}#pas .plan{background:#ffffff3a}
+#szuk{width:100%;min-height:46px;border:0;border-radius:5px;padding:0 12px;background:#fff;color:#14233f}
+#szuk::placeholder{color:#56658a}
+#wyn{display:grid}#wyn button,#li button{min-height:44px;border:0;background:none;color:#fff;text-align:left;cursor:pointer;padding:6px 0}
+#li{list-style:none;margin:0 -20px;padding:0}
+#li button{width:100%;padding:9px 20px;display:grid;grid-template-columns:30px 1fr;gap:0 8px}
+#li b{font-size:20px;line-height:1.2}#li small{grid-column:2;font-size:14px;font-weight:500;color:var(--p)}
+#li .on button{background:var(--bd)}#li .sprawdz small{color:#fff;font-weight:700}
+:focus-visible{outline:3px solid #fff}
+#op{border-top:2px solid #ffffff40;padding-top:16px}
+@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:56% 44%}h1{font-size:28px}aside{padding-block:16px}#li,#op{order:0}}
+</style></head><body>
+<main id="m" tabindex="0" aria-label="Mapa Olsztyna, strzałki przesuwają, plus i minus przybliżają"><div id="s"><img id="c" src="calosc.webp" alt="Widok całego Olsztyna z gry"></div><div id="pin"></div><div id="tu" hidden></div>
+<div id="z"><button id="plus" aria-label="Przybliż">+</button><button id="minus" aria-label="Oddal">−</button><button id="cal" aria-label="Pokaż całe miasto">⤢</button></div>
+<div id="inf" hidden><span id="gdzie"></span><button id="kop">Kopiuj</button></div></main>
+<aside><header><h1>Olsztyn lat 90.</h1><p class="m" id="ile"></p><div id="pas"></div></header>
+<div><input id="szuk" type="search" placeholder="Znajdź adres, np. Dworcowa 58" aria-label="Znajdź adres" autocomplete="off"><div id="wyn"></div></div>
+<section id="op" aria-live="polite"><h2 id="on"></h2><p id="ot"></p></section>
+<ul id="li"></ul>
+<p class="m">Stan na 2 stycznia 2027. Kliknij w mapę, żeby dostać adres i kratkę do wklejenia w uwagach.</p></aside>
+<script>{
+const M=[
+['Hala Urania',488,444,26,'gotowe','Hala z kopułą, taras, schody do al. Piłsudskiego, rzeźba „Gimnastycy”, parking.'],
+['Stadion Stomilu',748,352,34,'gotowe','Trybuna kryta i podkowa, napis i herb na dachu, Kormoran, wyjścia dla piłkarzy, długie schody z przystankiem.'],
+['Targ Rybny i Wysoka Brama',82,446,16,'gotowe','Brama z przybudówką, Dom „Gazety Olsztyńskiej”, plac z ławkami, prosta droga do bramy.'],
+['Stary ratusz i rynek',76,494,18,'gotowe','Ratusz bez wieżyczki, kamienice w zwartych pierzejach, katedra przy Długosza.'],
+['Zamek i amfiteatr',30,472,20,'gotowe','Zamek nad samą Łyną, mur z basteją, amfiteatr z dachem nad sceną.'],
+['Dworzec PKP i PKS',386,38,30,'gotowe','Dwa dworce w jednym budynku, perony z pociągami, stanowiska autobusów, zajazd taksówek pod wieżowcem.'],
+['Plac Dunikowskiego i planetarium',300,424,60,'gotowe','Pomnik z dwoma pylonami i parking, dalej planetarium ze schodami na wprost flag.'],
+['Osiedla bloków',571,559,0,'sprawdz','Bloki pod prawdziwym kątem, w prostych liniach, wieżowce po 2, 3 i 4 klatki, numery domów. Przy Dworcowej 58 czarny żwirowy parking, dwa sklepiki i ścieżka do skrzyżowania.'],
+['Podwórka kamienic i garaże',230,250,0,'plan','Bramy, oficyny, komórki, trzepaki i rzędy blaszaków za kamienicami.']
+],ST={gotowe:'Gotowe',sprawdz:'Czeka na Twoje zatwierdzenie',plan:'Następne'};
+const $=i=>document.getElementById(i),m=$('m'),s=$('s'),SW=8202,SH=4101,K=512,KR=32*.18,OX=608*KR,P=(x,y)=>[(x-y)*KR+OX,(x+y)*KR/2],O=(X,Y)=>{const a=(X-OX)/KR,b=Y/KR*2;return[(a+b)/2,(b-a)/2]};
+let q=.1,X=0,Y=0,kafle=new Set,img=new Map,adr=[],zak=null,wyb=7,tu=null;
+$('c').style.cssText=`width:${SW}px;height:${SH}px`;s.style.width=SW+'px';
+const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),sc=document.createElementNS('http://www.w3.org/2000/svg','path');svg.setAttribute('width',SW);svg.setAttribute('height',SH);sc.setAttribute('vector-effect','non-scaling-stroke');svg.append(sc);s.append(svg);
+const mnq=()=>Math.min(m.clientWidth/SW,m.clientHeight/SH)*.96;
+function rys(){q=Math.min(2.4,Math.max(mnq(),q));const w=m.clientWidth,h=m.clientHeight,gr=(v,d,o)=>o*q<d?(d-o*q)/2:Math.min(d*.4,Math.max(d*.6-o*q,v));X=gr(X,w,SW);Y=gr(Y,h,SH);
+ s.style.transform=`translate(${X}px,${Y}px) scale(${q})`;
+ svg.style.display=!M[wyb][3]&&q>.35?'none':'';
+ if(q*devicePixelRatio>.3)for(let y=Math.max(0,-Y/q/K|0);y*K*q+Y<h&&y<9;y++)for(let x=Math.max(0,-X/q/K|0);x*K*q+X<w&&x<17;x++){const k=x+'-'+y;if(!kafle.has(k)||img.has(k))continue;const i=new Image;i.src=`kafle/${k}.webp`;i.alt='';i.style.cssText=`left:${x*K}px;top:${y*K}px;width:${K+.5}px;height:${K+.5}px`;img.set(k,i);svg.before(i)}
+ [...$('pin').children].forEach((b,i)=>{const p=P(M[i][1],M[i][2]);b.style.transform=`translate(${p[0]*q+X}px,${p[1]*q+Y}px)`});
+ if(tu){const p=P(...tu);$('tu').style.transform=`translate(${p[0]*q+X}px,${p[1]*q+Y}px)`}}
+let ani=0;function lec(x,y,z,od=0){const p=P(x,y),a=[q,(m.clientWidth/2-X)/q,(m.clientHeight/2-Y)/q],b=[z,p[0],p[1]-od],t0=performance.now(),T=matchMedia('(prefers-reduced-motion:reduce)').matches?1:650;cancelAnimationFrame(ani);
+ const f=t=>{let k=Math.min(1,Math.max(0,(t-t0)/T));k=k*k*(3-2*k);q=a[0]*(b[0]/a[0])**k;const cx=a[1]+(b[1]-a[1])*k,cy=a[2]+(b[2]-a[2])*k;X=m.clientWidth/2-cx*q;Y=m.clientHeight/2-cy*q;rys();if(k<1)ani=requestAnimationFrame(f)};ani=requestAnimationFrame(f)}
+function zoom(f,x=m.clientWidth/2,y=m.clientHeight/2){cancelAnimationFrame(ani);const o=q;q=Math.min(2.4,Math.max(mnq(),q*f));X=x-(x-X)*q/o;Y=y-(y-Y)*q/o;rys()}
+function zakres(){const a=M[wyb],W=a=>'M'+a.map(p=>P(...p).map(v=>v.toFixed(1)).join()).join('L')+'Z';let d='';if(a[3]){const r=a[3];d=W([[a[1]-r,a[2]-r],[a[1]+r,a[2]-r],[a[1]+r,a[2]+r],[a[1]-r,a[2]+r]])}else if(zak)d=(a[4]==='plan'?zak.kamienice.map(([x,y,w,h])=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]]):zak.bloki).map(W).join('');
+ const k={gotowe:'#fff',sprawdz:'#ff6a4d',plan:'#dfe8f8'}[a[4]];sc.setAttribute('d',d);sc.setAttribute('fill',a[3]?'none':k);sc.setAttribute('fill-opacity',.3);sc.setAttribute('stroke',k);sc.setAttribute('stroke-width',a[3]?2:1)}
+function wybierz(i,l=1){wyb=i;const a=M[i];$('on').textContent=a[0];$('ot').textContent=a[5];for(const r of['pin','li'])[...$(r).children].forEach((e,j)=>e.classList.toggle('on',j===i));zakres();if(l){$('tu').hidden=true;tu=null;lec(a[1],a[2],a[3]?Math.min(1.1,m.clientWidth/(a[3]*KR*5)):.8)}}
+function punkt(x,y,t){tu=[x,y];$('tu').hidden=false;$('gdzie').textContent=t;$('inf').hidden=false;$('kop').textContent='Kopiuj';rys()}
+M.forEach((a,i)=>{const b=document.createElement('button');b.className=a[4];b.setAttribute('aria-label',a[0]);b.title=a[0];b.innerHTML=`<b>${i+1}</b>`;b.onclick=()=>wybierz(i);$('pin').append(b);const l=document.createElement('li');l.className=a[4];l.innerHTML=`<button><b>${i+1}</b><span>${a[0]}</span><small>${ST[a[4]]}</small></button>`;l.firstChild.onclick=()=>wybierz(i);$('li').append(l)});
+$('pas').innerHTML=M.map(a=>`<i class="${a[4]}"></i>`).join('');{const n=M.filter(a=>a[4]==='gotowe').length,z=M.filter(a=>a[4]==='sprawdz').length;$('ile').textContent=`Gotowe ${n} z ${M.length} miejsc, ${z} do zatwierdzenia`}
+const pal=new Map;let ruch=0,odl=0;
+m.addEventListener('pointerdown',e=>{if(e.target.closest('button,#inf'))return;cancelAnimationFrame(ani);m.setPointerCapture(e.pointerId);pal.set(e.pointerId,[e.offsetX,e.offsetY]);const r=m.getBoundingClientRect();pal.set(e.pointerId,[e.clientX-r.left,e.clientY-r.top]);if(pal.size===1)ruch=0;odl=0});
+m.addEventListener('pointermove',e=>{const a=pal.get(e.pointerId);if(!a)return;const r=m.getBoundingClientRect(),n=[e.clientX-r.left,e.clientY-r.top];ruch+=Math.abs(n[0]-a[0])+Math.abs(n[1]-a[1]);pal.set(e.pointerId,n);if(pal.size===1){X+=n[0]-a[0];Y+=n[1]-a[1];rys()}else{const [u,v]=[...pal.values()],d=Math.hypot(u[0]-v[0],u[1]-v[1]);if(odl)zoom(d/odl,(u[0]+v[0])/2,(u[1]+v[1])/2);odl=d;ruch=99}});
+const kon=e=>{const a=pal.get(e.pointerId);if(!a)return;pal.delete(e.pointerId);odl=0;if(e.type==='pointerup'&&ruch<6&&!pal.size){const [x,y]=O((a[0]-X)/q,(a[1]-Y)/q);if(x<0||y<0||x>816||y>608)return;let b=null,bd=14;for(const r of adr){const d=Math.hypot(r[1]-x,r[2]-y);if(d<bd){bd=d;b=r}}punkt(x,y,`${b?'przy: '+b[0]+', ':''}kratka ${x|0}, ${y|0}`)}};
+m.addEventListener('pointerup',kon);m.addEventListener('pointercancel',kon);
+m.addEventListener('wheel',e=>{e.preventDefault();const r=m.getBoundingClientRect();zoom(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0022),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+m.addEventListener('keydown',e=>{if(e.target!==m)return;const k={ArrowLeft:[90,0],ArrowRight:[-90,0],ArrowUp:[0,90],ArrowDown:[0,-90]}[e.key];if(k){X+=k[0];Y+=k[1];rys()}else if(e.key==='+'||e.key==='=')zoom(1.4);else if(e.key==='-')zoom(1/1.4);else return;e.preventDefault()});
+$('plus').onclick=()=>zoom(1.6);$('minus').onclick=()=>zoom(1/1.6);$('cal').onclick=()=>lec(408,304,mnq());
+$('kop').onclick=()=>navigator.clipboard.writeText($('gdzie').textContent).then(()=>$('kop').textContent='Skopiowane',()=>$('kop').textContent='Nie udało się');
+const pl=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
+$('szuk').oninput=()=>{const sl=pl($('szuk').value).split(/\s+/).filter(Boolean),w=$('wyn');w.replaceChildren();if(!sl.length)return;const nr=/^\d/.test(sl[sl.length-1])&&sl.length>1?sl.pop():'';
+ const t=adr.filter(r=>{const a=pl(r[0]),n=a.split(' ').pop();return sl.every(x=>a.includes(x))&&(!nr||n.startsWith(nr))}).sort((a,b)=>nr?(pl(b[0]).endsWith(' '+nr)?1:0)-(pl(a[0]).endsWith(' '+nr)?1:0):0).slice(0,6);
+ if(!t.length){const p=document.createElement('p');p.className='m';p.textContent='Nie ma takiego adresu na mapie gry.';w.append(p)}
+ for(const r of t){const b=document.createElement('button');b.textContent=r[0];b.onclick=()=>{punkt(r[1],r[2],`${r[0]}, kratka ${r[1]}, ${r[2]}`);lec(r[1],r[2],1.5)};w.append(b)}};
+$('szuk').onkeydown=e=>{if(e.key==='Enter')$('wyn').querySelector('button')?.click()};
+new ResizeObserver(()=>rys()).observe(m);q=mnq();X=Y=0;wybierz(7,0);rys();
+fetch('zakresy.json').then(r=>r.json()).then(d=>{zak=d[0];kafle=new Set(zak.kafle);zakres();rys()});fetch('adresy.json').then(r=>r.json()).then(d=>{adr=d});
+}</script></body></html>
