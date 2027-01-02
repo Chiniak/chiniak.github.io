@@ -15,6 +15,7 @@ import geometry as G
 import buildings as B
 import pub
 import extra as X
+import herb
 from render import Scene, render, grade, ZF, F_EMISSIVE, F_DOUBLE
 
 pub.NAME = ""
@@ -568,6 +569,20 @@ def ob_urania2(sc):         # mala sala i zaplecze przy hali (niski pawilon od p
     return {"tiles": [14, 4]}
 
 
+def maska_napisu(t, rz=84):  # napis jako siatka 0/1, przyciety do liter
+    f = T.font(T.FONT_B, 200); im = Image.new("L", (int(f.getlength(t)) + 40, 300), 0); ImageDraw.Draw(im).text((20, 150), t, font=f, fill=255, anchor="lm")
+    im = im.crop(im.getbbox()); return np.asarray(im.resize((max(1, im.size[0] * rz // im.size[1]), rz))) > 127
+
+
+def litery(sc, m, ya, yb, x, z, h, lico, bok, gr=.55):  # przestrzenne litery stojace wzdluz y (ya = poczatek napisu, po lewej), licem na wschod
+    H, W = m.shape; u = (yb - ya) / W; v = h / H
+    for r in range(H):
+        k = np.flatnonzero(np.diff(np.r_[0, m[r].astype(int), 0]))
+        for a, b in zip(k[::2], k[1::2]):
+            G.box(sc, x, ya + b * u, z + h - (r + 1) * v, x + gr, ya + a * u, z + h - r * v, {"s": bok, "n": bok, "w": bok, "t": bok})
+            G.wall(sc, (x + gr, ya + b * u), (x + gr, ya + a * u), z + h - (r + 1) * v, z + h - r * v, lico, (b - a) / W, 1 / H, (a / W, 1 - (r + 1) / H), F_EMISSIVE)
+
+
 def ob_stadion(sc):         # trybuna kryta stadionu OSiR (1978): front na wschod, 4 dachy jak w obrysach planu, schody w brazowych balustradach
     rng = np.random.default_rng(78); L = 144.0
     S = lambda *c: B.solid(sc, c)
@@ -624,6 +639,18 @@ def ob_stadion(sc):         # trybuna kryta stadionu OSiR (1978): front na wscho
             G.poly(sc, [(8, y, h - 2.2), (xb - .3, y, h + up - 1.1), (xb - .3, y, h + up - .7), (8, y, h - .2)], slup, (1, 0, 0), (0, 0, 1), 2.0, flags=F_DOUBLE, hint=(0, 1, 0))
         for k in range(int((y1 - y0) / 11)):                     # lampy pod dachem
             y = y0 + 5.5 + k * 11; G.box(sc, 15.8, y, h + .1, 16.3, y + 1.6, h + .25, S(255, 232, 170), flags=F_EMISSIVE)
+    # na dachu: nazwa klubu z osobnych liter i tablica sponsora (marka Kormoran weszla na rynek w 1994)
+    rama = S(70, 74, 80)
+    def stelaz(y0, y1, x, z, h):                                  # slupki, zastrzaly i dwie belki za literami
+        for y in np.linspace(y0, y1, max(3, int((y1 - y0) / 4.5))):
+            G.box(sc, x - .5, y - .09, z - .5, x - .32, y + .09, z + h, rama)
+            G.poly(sc, [(x - 3.2, y - .07, z - .35), (x - 3.0, y - .07, z - .35), (x - .4, y - .07, z + h * .8), (x - .6, y - .07, z + h * .8)], rama, (1, 0, 0), (0, 0, 1), 2.0, flags=F_DOUBLE, hint=(0, 1, 0))
+        for k in (.12, .8): G.box(sc, x - .34, y0, z + h * k, x - .2, y1, z + h * k + .2, rama)
+    litery(sc, maska_napisu("STOMIL OLSZTYN"), 85.0, 38.6, 17.3, 15.0, 6.6, S(160, 164, 170), S(44, 84, 150)); stelaz(39, 85, 17.3, 14.3, 7.2)
+    hb = herb.herb(); m = np.asarray(hb.getchannel("A").resize((150, 150))) > 127; tl = Image.new("RGB", hb.size, (226, 196, 52)); tl.paste(hb, (0, 0), hb); tl = tl.point(lambda v: int(v * .5))
+    litery(sc, m, 96.2, 86.6, 17.3, 14.7, 13.6, sc.texture(tl), S(150, 128, 40), .3); stelaz(88.4, 94.4, 17.3, 14.3, 10.5)
+    im = herb.kormoran().point(lambda v: int(v * .74))
+    G.box(sc, 17.0, 99.2, 14.9, 17.25, 123.4, 21.6, rama); G.wall(sc, (17.3, 99.4), (17.3, 123.2), 15.1, 21.4, sc.texture(im), flags=F_EMISSIVE); stelaz(99.8, 122.8, 17.3, 13.9, 7.2)
     # szczyt poludniowy: sciana swietlicy klubowej (w latach 90. Muzeum Sportu) i schody na trybune
     im = T.concrete_panels(int(15 * PPM), int(5.2 * PPM), rng, color=(166, 162, 152)); d = ImageDraw.Draw(im); H = im.size[1]
     for x in (1.0, 3.4, 5.8): d.rectangle([x * PPM, H - 2.9 * PPM, (x + 1.9) * PPM, H - 1.1 * PPM], fill=(252, 216, 140) if x != 3.4 else (46, 54, 70), outline=(92, 62, 42), width=6); d.line([(x + .95) * PPM, H - 2.9 * PPM, (x + .95) * PPM, H - 1.1 * PPM], fill=(92, 62, 42), width=5)
