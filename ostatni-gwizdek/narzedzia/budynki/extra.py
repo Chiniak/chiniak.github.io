@@ -5,6 +5,7 @@ import textures as T
 from textures import PPM, shade, jitter
 import geometry as G
 import blok_detale as BD
+import graffiti as GR
 from buildings import solid
 from render import F_EMISSIVE, F_DOUBLE, F_CAMERA_ONLY, F_SHADOW_ONLY
 
@@ -410,26 +411,16 @@ def blok_facade(L, floors, rng, kind="front", pastel=None, entrances=4, mural=Fa
         d.line([(0, y), (W, y)], fill=(110, 110, 105), width=2)
     d.rectangle([0, H - 1.2 * PPM, W, H], fill=(120, 118, 112))  # cokol / piwnica
     if mural:  # sciana szczytowa z muralem klubowym
-        m0, m1 = H * 0.12, H * 0.78
-        d.rectangle([W * 0.08, m0, W * 0.92, m1], fill=CLUB_G)
-        d.rectangle([W * 0.08, m0 + (m1 - m0) * 0.42, W * 0.92, m0 + (m1 - m0) * 0.58], fill=CLUB_W)
-        cx, cy = W / 2, m0 + (m1 - m0) * 0.25
-        r = W * 0.22
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=CLUB_W, outline=(20, 20, 20), width=4)
-        # kogut (stylizowany)
-        d.polygon([(cx - r * 0.5, cy + r * 0.4), (cx - r * 0.1, cy - r * 0.5), (cx + r * 0.3, cy - r * 0.6),
-                   (cx + r * 0.55, cy - r * 0.2), (cx + r * 0.2, cy + r * 0.5)], fill=(200, 40, 30))
-        d.polygon([(cx + r * 0.25, cy - r * 0.6), (cx + r * 0.4, cy - r * 0.85), (cx + r * 0.55, cy - r * 0.6)],
-                  fill=(220, 30, 30))
-        d.text((W / 2, m0 + (m1 - m0) * 0.5), "KS KOGUT", font=T.font(T.FONT_B, W * 0.12), fill=CLUB_G, anchor="mm")
-        d.text((W / 2, m0 + (m1 - m0) * 0.75), "1923 · DUMA DZIELNICY", font=T.font(T.FONT_B, W * 0.06), fill=CLUB_W,
-               anchor="mm")
-        T.graffiti(d, (5, H - 3 * PPM, W - 5, H - 0.3 * PPM), rng, n=4)
-        return T.weather(img, rng, dirt=0.3), h
+        T.pomin_graffiti(rng, 4)
+        img = T.weather(img, rng, dirt=0.3).resize((W * 2, H * 2), Image.BICUBIC)
+        gr, gm = rng.spawn(2)
+        GR.mural(img, (W * 0.14, H * 0.2, W * 1.86, H * 1.58), gm, 2 * PPM, CLUB_G, 1.12)
+        return GR.sciana(img, (10, 2 * (H - 2.9 * PPM), 2 * W - 10, 2 * (H - 0.08 * PPM)), gr, 2 * PPM, 1.15, jasnosc=1.3, praca="KOGUT"), h
     if kind == "gable":
         d.text((W / 2, H * 0.2), str(rng.integers(3, 40)), font=T.font(T.FONT_B, W * 0.25), fill=(90, 90, 88), anchor="mm")
-        T.graffiti(d, (5, H - 3 * PPM, W - 5, H - 0.3 * PPM), rng, n=3)
-        return T.weather(img, rng, dirt=0.3), h
+        T.pomin_graffiti(rng, 3)
+        img = T.weather(img, rng, dirt=0.3).resize((W * 2, H * 2), Image.BICUBIC)
+        return GR.sciana(img, (10, 2 * (H - 2.9 * PPM), 2 * W - 10, 2 * (H - 0.08 * PPM)), rng.spawn(1)[0], 2 * PPM, 1.15, jasnosc=1.3), h
     ent_bays = set(int((k + 0.5) * nb / entrances) for k in range(entrances)) if kind == "front" else set()
     for i in range(nb):
         cx = (i + 0.5) * bw
@@ -452,17 +443,27 @@ def blok_facade(L, floors, rng, kind="front", pastel=None, entrances=4, mural=Fa
                 T.window(d, cx, yb - 2.1 * PPM, 1.5 if kind == "front" else 1.2, 1.4, rng,
                          frame=(230, 230, 228) if rng.random() < 0.7 else (120, 80, 50), wall=base, deco=None,
                          lit_p=0.06, panes=2)
-    # okienka piwniczne
-    for i in range(nb):
-        cx = (i + 0.5) * bw
-        if i not in ent_bays:
-            d.rectangle([cx - 0.4 * PPM, H - 0.9 * PPM, cx + 0.4 * PPM, H - 0.5 * PPM], fill=(40, 40, 40))
-    # napisy tylko na wolnych przeslach (nie na drzwiach i nie pod balkonami)
     free = [i for i in range(nb) if i not in ent_bays and (kind != "front" or i % 2 == 0)]
-    for i in rng.permutation(free)[:int(L / 12)]:
-        T.graffiti(d, (i * bw + 4, H - 1.3 * PPM, (i + 1) * bw - 4, H - 0.1 * PPM), rng, n=1)
-    # zacieki pod fugami
-    return T.weather(img, rng, dirt=0.32, streaks=True), h
+    rng.permutation(free)
+    for _ in free[:int(L / 12)]:
+        T.pomin_graffiti(rng, 1)
+    img = T.weather(img, rng, dirt=0.32, streaks=True)
+    # geste graffiti pod oknami parteru wolnych przesel; x2, zeby cienkie tagi byly czytelne
+    img = img.resize((W * 2, H * 2), Image.BICUBIC); q = 2 * PPM
+    for i, g in zip(free, rng.spawn(len(free))):
+        if kind != "front":
+            break  # tylu nie widac w rzucie
+        zas = 1.05 if i + 1 in ent_bays or (i + 1) % 2 == 1 and i + 1 < nb else 0.1  # tyle zaslania balkon lub daszek z prawej
+        GR.sciana(img, (2 * i * bw + 6, 2 * H - 1.84 * q, 2 * (i + 1) * bw - zas * q, 2 * H - 0.05 * q), g, q, 0.8, jasnosc=1.12)
+    d = ImageDraw.Draw(img)
+    for i in range(nb):  # okienka piwniczne
+        if i not in ent_bays:
+            cx = (2 * i + 1) * bw
+            d.rectangle([cx - 0.44 * q, 2 * H - 0.94 * q, cx + 0.44 * q, 2 * H - 0.46 * q], fill=(92, 90, 86))
+            d.rectangle([cx - 0.4 * q, 2 * H - 0.9 * q, cx + 0.4 * q, 2 * H - 0.5 * q], fill=(34, 34, 35))
+            for x in np.linspace(cx - 0.3 * q, cx + 0.3 * q, 6):
+                d.line([(x, 2 * H - 0.9 * q), (x, 2 * H - 0.5 * q)], fill=(84, 78, 72), width=3)
+    return img, h
 
 
 def blok(sc, rng, x0, y0, L=60.0, Dp=12.0, floors=11, pastel=None, entrances=4, mural=True):

@@ -230,33 +230,21 @@ def sign(d, box, text, bg, fg, rng, serif=False, border=None):
     d.text(((x0 + x1) / 2 - tw / 2, (y0 + y1) / 2), text, font=f, fill=fg, anchor="lm")
 
 
-def graffiti(d, box, rng, n=3):
-    x0, y0, x1, y1 = box
-    cols = [(220, 60, 60), (60, 160, 220), (240, 220, 60), (60, 200, 90), (230, 230, 230), (200, 80, 200), (20, 20, 20),
-            (255, 140, 30)]
-    words = ["KSW", "HOOL", "ULTRAS", "RKS", "RYJEK", "ZOMBI", "OI!", "ZGODA", "JP", "KIBICE", "DUMA", "1906",
-             "BRUM", "MKS", "TAG", "WIOCHA", "UFO", "KOSA"]
+def pomin_graffiti(rng, n):
+    """Zuzywa tyle losowan co dawne graffiti z czcionki, zeby reszta budynku (okna, balkony) zostala bez zmian."""
     for _ in range(n):
-        c = cols[rng.integers(0, len(cols))]; c2 = cols[rng.integers(0, len(cols))]
-        bw, bh = x1 - x0, y1 - y0
-        size = rng.uniform(0.28, 0.6) * bh
-        f = font(FONT_B, size)
-        txt = words[rng.integers(0, len(words))]
-        tx = rng.uniform(x0, max(x0 + 1, x1 - f.getlength(txt)))
-        ty = rng.uniform(y0 + size * 0.5, max(y0 + size * 0.6, y1 - size * 0.5))
-        # obrys (bubble) + wypelnienie
-        for ox in (-2, 0, 2):
-            for oy in (-2, 0, 2):
-                d.text((tx + ox, ty + oy), txt, font=f, fill=c2, anchor="lm")
-        d.text((tx, ty), txt, font=f, fill=c, anchor="lm")
-    for _ in range(n * 2):  # bazgroly / tagi
-        c = cols[rng.integers(0, len(cols))]
-        pts = []
-        x, y = rng.uniform(x0, x1), rng.uniform(y0, y1)
+        rng.integers(0, 8); rng.integers(0, 8); rng.uniform(); rng.integers(0, 18); rng.uniform(); rng.uniform()
+    for _ in range(n * 2):
+        rng.integers(0, 8); rng.uniform(); rng.uniform()
         for _ in range(rng.integers(4, 9)):
-            x += rng.normal(0, 6); y += rng.normal(0, 4)
-            pts.append((x, y))
-        d.line(pts, fill=c, width=2)
+            rng.normal(); rng.normal()
+
+
+def graffiti(d, box, rng, n=3):
+    """Odreczne graffiti na teksturze, ktora rysuje `d` (szczegoly w graffiti.py)."""
+    import graffiti as g
+    pomin_graffiti(rng, n)
+    g.sciana(d._image, box, rng.spawn(1)[0], PPM, 0.5 + 0.2 * n, duze=n > 1)
 
 
 def roller_shutter(d, box, rng, color=(150, 150, 148), tags=True, down=1.0):
