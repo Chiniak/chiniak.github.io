@@ -284,6 +284,7 @@ const MIASTA={
   ploty:[[[698.4,363.4],[698.4,376.4]],[[698.4,379.5],[698.4,384.6],[713.6,384.6]],[[716.8,384.6],[717.6,384.6]],[[722.4,384.6],[723.8,384.6]],[[727,384.6],[735.8,384.6],[735.8,386.4],[743,386],[751.8,387],[763,386],[771.5,380.3],[777,372.5],[779.5,363],[779.6,349],
    ...Array.from({length:15},(_,i)=>{const a=-i*127/14*Math.PI/180;return[754.8+24.8*Math.cos(a),334.7+24.8*Math.sin(a)]}),[737.2,320.6],[736.4,323.6]]],
   // dojście ze stopniami co 3 m, opada na północ: [x,y,szerokość,długość]; stałe przystanki [x,y] przy najbliższej jezdni
+  bezlamp:[[717.4,418.8,722.2,421]],        // wejście na schody od ulicy: bez latarni pośrodku
   schodnie:[[717.7,394.4,4.2,24.9]],przystanki:[[712.4,421.5]],pasy:[[716.2,421.5],[716.2,426.7]],
   // schody: [x,y górnego narożnika, szerokość, kierunek zejścia 's'|'e', stopnie w kolejnych biegach]; równoległe do siatki, wymiary liczy schodyGeo
   schody:[[470.6,423.6,3.4,'s',[6,6]],[501.8,423.6,3.4,'s',[6,6]],[457.9,434.3,2.5,'e',[5]]],
@@ -419,7 +420,7 @@ function build(m){
   for(const l of os)if(l.wiez)l.blok='blok_w';drzwiH=new Map();for(const l of lots){const k=(l.dx/128|0)+','+(l.dy/128|0);if(!drzwiH.has(k))drzwiH.set(k,[]);drzwiH.get(k).push(l)}}
  // latarnie i słupy trakcji
  for(const st of ulice){if(st.kol||st.k==='przedept'||st.k==='grunt')continue;let z=1;const kr=st.r>=4?185:st.k==='alejka'?260:205;
-  for(let s=70;s<st.L-30;s+=kr){z=-z;for(const q of st.k==='aleja'?[1,-1]:[z]){const [x,y]=naOsi(st,s,q*(st.w/2+6));if(st.k==='schodnia'&&y<394.4*T)continue;if(x>8&&y>8&&x<MW-8&&y<MH-8&&!(fAt(x,y)&1)&&free(x,y))lamps.push([x,y])}}
+  for(let s=70;s<st.L-30;s+=kr){z=-z;for(const q of st.k==='aleja'?[1,-1]:[z]){const [x,y]=naOsi(st,s,q*(st.w/2+6));if(st.k==='schodnia'&&y<394.4*T)continue;if((plan.bezlamp||[]).some(b=>x>b[0]*T&&x<b[2]*T&&y>b[1]*T&&y<b[3]*T))continue;if(x>8&&y>8&&x<MW-8&&y<MH-8&&!(fAt(x,y)&1)&&free(x,y))lamps.push([x,y])}}
   if(st.tory)for(let s=150;s<st.L-60;s+=300)for(const q of[1,-1]){const [x,y]=naOsi(st,s,q*(st.w/2+8));if(x>8&&y>8&&x<MW-8&&y<MH-8&&!(fAt(x,y)&1)&&free(x,y))slupy.push([x,y,st,s])}}
  for(const [x,y] of plan.lampy||[])if(free(x*T,y*T))lamps.push([x*T,y*T]);
  for(const p of place)if(!/parking|droga|taras/.test(p.k))p.q.forEach((a,i)=>{const c=p.q.reduce((s,v)=>[s[0]+v[0]/p.q.length,s[1]+v[1]/p.q.length],[0,0]),x=a[0]+(c[0]-a[0])*.12,y=a[1]+(c[1]-a[1])*.12;if(free(x,y)&&!lamps.some(l=>Math.hypot(l[0]-x,l[1]-y)<70))lamps.push([x,y])});
