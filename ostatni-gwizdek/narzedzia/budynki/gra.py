@@ -568,6 +568,87 @@ def ob_urania2(sc):         # mala sala i zaplecze przy hali (niski pawilon od p
     return {"tiles": [14, 4]}
 
 
+def ob_stadion(sc):         # trybuna kryta stadionu OSiR (1978): front na wschod, 4 dachy jak w obrysach planu, schody w brazowych balustradach
+    rng = np.random.default_rng(78); L = 144.0
+    S = lambda *c: B.solid(sc, c)
+    bet, betj, betc, braz, slup, okap, drew, drew2 = S(142, 140, 134), S(168, 166, 158), S(104, 103, 100), S(150, 70, 40), S(52, 38, 34), S(198, 152, 52), S(158, 124, 78), S(124, 104, 78)
+    kam = T.plaster_wall(256, 256, rng, (196, 172, 134)); d = ImageDraw.Draw(kam)          # piaskowiec lozy honorowej
+    for y in range(0, 256, 32):
+        for x in range(-(y // 32 % 2) * 32, 256, 64): d.rectangle([x, y, x + 64, y + 32], outline=(150, 130, 100), width=2)
+    kam = sc.texture(kam, wrap=True, key="piask")
+    bl = Image.new("RGB", (1024, 1024), (126, 128, 126)); d = ImageDraw.Draw(bl)          # blacha falista, arkusze o roznym stopniu zuzycia
+    for i in range(8):
+        for j in range(4): c = int(rng.integers(-9, 8)); d.rectangle([i * 128, j * 256, i * 128 + 128, j * 256 + 256], fill=(126 + c, 127 + c, 124 + c))
+    for x in range(0, 1024, 16): d.rectangle([x, 0, x + 5, 1024], fill=(94, 97, 98)); d.rectangle([x + 9, 0, x + 12, 1024], fill=(146, 149, 148))
+    for j in range(1, 4): d.line([0, j * 256, 1024, j * 256], fill=(84, 86, 86), width=4)
+    for _ in range(26): x, y = int(rng.integers(0, 64)) * 16, int(rng.integers(0, 900)); d.rectangle([x, y, x + 5, y + int(rng.integers(30, 120))], fill=(106, 90, 78))
+    bl = sc.texture(bl, wrap=True, key="falista")
+    n, x0, x1, z0, z1 = 17, 8.5, 23.6, 9.4, 1.3; dx = (x1 - x0) / n; dz = (z0 - z1) / (n - 1); V0, V1 = 62.0, 84.0
+    # tyl trybuny: sciana, zaplecze i klatki schodowe od zachodu
+    G.box(sc, 4.2, 0, 0, x0, L, z0, {"s": bet, "e": bet, "n": bet, "w": bet, "t": betc})
+    for y in np.arange(8, L - 10, 24.0):
+        for z, k in ((0, 0), (4.6, 1)): G.box(sc, .6, y + 5 * k, z + 1.2, 4.2, y + 5 * k + 7, z + 1.6, betj); G.box(sc, .5, y + 5 * k, z + 1.6, .7, y + 5 * k + 7, z + 2.8, braz)
+    # stopnie trybuny
+    for i in range(n):
+        z = z0 - i * dz; a = x0 + i * dx
+        for y0, y1 in ((0, V0), (V1, L)):
+            G.box(sc, a, y0, 0, a + dx, y1, z, {"s": bet, "e": betc, "n": bet, "t": bet})
+            for k in range(int(round((y1 - y0) / 10.3))):
+                w = (y1 - y0) / round((y1 - y0) / 10.3); p, q = y0 + k * w + .9, y0 + (k + 1) * w - .9
+                G.box(sc, a + .28, p, z + .36, a + .66, q, z + .44, drew if k % 2 == 0 else drew2)
+                for u in np.linspace(p + .2, q - .2, 5): G.box(sc, a + .38, u - .06, z, a + .56, u + .06, z + .36, betc)
+                if k: G.box(sc, a, y0 + k * w - .7, z, a + dx * .5, y0 + k * w + .7, z + dz * .5, betj)        # przejscia
+    # loza honorowa: szerokie tarasy z piaskowca
+    for i, (a, b, z) in enumerate(((x0, 12.6, 8.0), (12.6, 16.6, 5.8), (16.6, 20.6, 3.6), (20.6, 25.0, 1.6))):
+        G.box(sc, a, V0, 0, b, V1, z, {"s": kam, "e": kam, "n": kam, "t": betj}, tile=3.0)
+        G.box(sc, b - .45, V0, z, b, V1, z + .9, {"s": kam, "e": kam, "n": kam, "w": kam, "t": betj}, tile=3.0)
+        if i < 3:
+            for r in (1.0, 2.1):
+                for y in np.arange(V0 + 1.5, V1 - 1.4, 1.0):
+                    if abs(y - (V0 + V1) / 2) > 1.6: G.box(sc, a + r, y, z + .4, a + r + .5, y + .7, z + .5, drew)
+    for y in (V0, V1): G.box(sc, x0, y - .25, 0, 25.0, y + .25, 3.2, kam, tile=3.0)
+    # murek i przejscie przed pierwszym rzedem
+    for y0, y1 in ((0, V0), (V1, L)):
+        G.box(sc, x1, y0, 0, 25.2, y1, .7, {"s": bet, "e": betc, "n": bet, "t": betj}); G.box(sc, 25.0, y0, .7, 25.2, y1, .8, betj)
+        for z in (1.2, 1.7): G.box(sc, 25.05, y0, z, 25.13, y1, z + .08, S(58, 112, 84))
+        for y in np.arange(y0, y1 + .1, 3.0): G.box(sc, 25.02, y, .7, 25.16, y + .12, 1.8, S(58, 112, 84))
+    # dachy: cztery plaszczyzny wedlug obrysow z planu, blacha falista z zoltym okapem, ciemne slupy i dzwigary
+    for y0, y1, xa, xb, h in ((-.6, 36.4, 2.6, 17.8, 13.0), (37, 96.4, 3.4, 18.8, 13.5), (97, 125.4, 3.8, 19.0, 13.0), (126, 144.8, 3.6, 18.6, 12.5)):
+        up = .9
+        G.poly(sc, [(xa, y0, h), (xb, y0, h + up), (xb, y1, h + up), (xa, y1, h)], bl, (0, 1, 0), (1, 0, 0), 30.0, hint=(0, 0, 1))
+        G.box(sc, xb - .1, y0, h + up - .75, xb + .1, y1, h + up + .06, okap)
+        for y in (y0, y1): G.poly(sc, [(xa, y, h - .7), (xb, y, h + up - .75), (xb, y, h + up + .05), (xa, y, h + .05)], okap, (1, 0, 0), (0, 0, 1), 2.0, flags=F_DOUBLE, hint=(0, 1, 0))
+        m = max(3, int(round((y1 - y0) / 7.5)))
+        for y in np.linspace(y0 + 2, min(y1 - 2, L - 3.2), m):
+            G.box(sc, 7.9, y - .22, 0, 8.4, y + .22, h, slup)
+            G.poly(sc, [(8, y, h - 2.2), (xb - .3, y, h + up - 1.1), (xb - .3, y, h + up - .7), (8, y, h - .2)], slup, (1, 0, 0), (0, 0, 1), 2.0, flags=F_DOUBLE, hint=(0, 1, 0))
+        for k in range(int((y1 - y0) / 11)):                     # lampy pod dachem
+            y = y0 + 5.5 + k * 11; G.box(sc, 15.8, y, h + .1, 16.3, y + 1.6, h + .25, S(255, 232, 170), flags=F_EMISSIVE)
+    # szczyt poludniowy: sciana swietlicy klubowej (w latach 90. Muzeum Sportu) i schody na trybune
+    im = T.concrete_panels(int(15 * PPM), int(5.2 * PPM), rng, color=(166, 162, 152)); d = ImageDraw.Draw(im); H = im.size[1]
+    for x in (1.0, 3.4, 5.8): d.rectangle([x * PPM, H - 2.9 * PPM, (x + 1.9) * PPM, H - 1.1 * PPM], fill=(252, 216, 140) if x != 3.4 else (46, 54, 70), outline=(92, 62, 42), width=6); d.line([(x + .95) * PPM, H - 2.9 * PPM, (x + .95) * PPM, H - 1.1 * PPM], fill=(92, 62, 42), width=5)
+    d.rectangle([8.4 * PPM, H - 2.5 * PPM, 10.2 * PPM, H], fill=(96, 60, 40), outline=(60, 40, 30), width=6); d.rectangle([8.65 * PPM, H - 2.2 * PPM, 9.95 * PPM, H - 1.1 * PPM], fill=(250, 214, 142))
+    T.sign(d, (1.0 * PPM, H - 4.3 * PPM, 10.2 * PPM, H - 3.3 * PPM), "MUZEUM SPORTU", (36, 62, 96), (236, 232, 218), rng)
+    G.wall(sc, (17.0, L + .05), (4.2, L + .05), 0, 5.2, sc.texture(im.crop((0, 0, int(12.8 * PPM), H))))
+    for i in range(12):                                          # bieg na podest i na gore
+        G.box(sc, 4.4 + i * .62, L + .3, 0, 5.02 + i * .62, L + 2.9, 6.4 - i * .5, {"s": betc, "e": betj, "n": bet, "t": betj}) if i > 5 else None
+    G.box(sc, 2.2, L + .3, 2.9, 8.2, L + 2.9, 3.3, betj); G.box(sc, 2.2, L + 2.75, 3.3, 8.2, L + 2.95, 4.3, braz); G.box(sc, 2.2, L + 2.6, 0, 2.6, L + 2.9, 2.9, slup); G.box(sc, 7.7, L + 2.6, 0, 8.1, L + 2.9, 2.9, slup)
+    G.poly(sc, [(8.1, L + 2.95, 3.2), (12.0, L + 2.95, .2), (12.0, L + 2.95, 1.25), (8.1, L + 2.95, 4.3)], braz, (1, 0, 0), (0, 0, 1), 2.0, flags=F_DOUBLE, hint=(0, 1, 0))
+    return {"tiles": [8, 46]}
+
+
+def ob_kasa(sc):            # kasy biletowe przy wejsciu glownym
+    rng = np.random.default_rng(79); X1, Y1, h = 9.2, 5.0, 3.5
+    im = T.plaster_wall(int(X1 * PPM), int(h * PPM), rng, (176, 158, 116)); d = ImageDraw.Draw(im); H = im.size[1]
+    d.rectangle([0, H - int(.6 * PPM), im.size[0], H], fill=(96, 92, 86))
+    for x in (.9, 3.4, 5.9): d.rectangle([x * PPM, H - 2.1 * PPM, (x + 1.5) * PPM, H - 1.1 * PPM], fill=(255, 220, 146), outline=(56, 96, 74), width=7); d.line([(x + .5) * PPM, H - 2.1 * PPM, (x + .5) * PPM, H - 1.1 * PPM], fill=(56, 96, 74), width=4); d.line([(x + 1) * PPM, H - 2.1 * PPM, (x + 1) * PPM, H - 1.1 * PPM], fill=(56, 96, 74), width=4); d.rectangle([(x - .1) * PPM, H - 1.1 * PPM, (x + 1.6) * PPM, H - .98 * PPM], fill=(128, 126, 120))
+    T.sign(d, (2.9 * PPM, H - 3.25 * PPM, 6.3 * PPM, H - 2.4 * PPM), "KASY", (40, 74, 58), (238, 232, 212), rng)
+    pl = sc.texture(T.plaster_wall(int(Y1 * PPM), int(h * PPM), rng, (168, 150, 110)))
+    G.box(sc, .2, .6, 0, .2 + X1, .6 + Y1, h, {"s": sc.texture(im), "e": pl, "n": pl, "w": pl, "t": B.solid(sc, (80, 80, 82))})
+    G.box(sc, 0, .4, h, X1 + .5, Y1 + 1.3, h + .28, {"s": B.solid(sc, (196, 152, 56)), "e": B.solid(sc, (186, 142, 52)), "n": pl, "w": pl, "t": B.solid(sc, (92, 92, 94))})
+    return {"tiles": [3, 2]}
+
+
 def dworzec(sc):            # Olsztyn Glowny: przeszklony pawilon z 1971 r. i biurowiec PKP
     rng = np.random.default_rng(45); X1, Y1, h = 64.0, 22.4, 8.5
     def szklo(L, H, n, lit, napis=None):
@@ -613,7 +694,7 @@ def bez_dodatkow(f):        # bez graffiti i bez ladowiska na dachu szpitala
 
 
 for _n, _f in (("kosciol", ob_kosciol), ("szpital", ob_szpital), ("komenda", ob_komenda), ("ratusz", ob_ratusz),
-               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", dworzec), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
+               ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", dworzec), ("stadion", ob_stadion), ("kasa", ob_kasa), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
     JOBS["ob_" + _n] = (bez_dodatkow(_f), "ob", None)
 for _o in ("h", "v"):
     for _s in range(4):
