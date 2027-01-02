@@ -386,6 +386,89 @@ JOBS["station"] = (station, "station", None)
 JOBS["stadium"] = (stadium, "stadium", None)
 
 
+# ------------------------------------------------------------ obiekty miejskie (wlasny rozmiar dzialki w kaflach)
+def obrot(sc, L):           # front z poludnia na wschod
+    sc.V = [[(p[1], L - p[0], p[2]) for p in q] for q in sc.V]
+    sc.HINT = [(n[1], -n[0], n[2]) if n is not None else None for n in sc.HINT]
+
+
+def ob_kosciol(sc):
+    B.kosciol(sc, np.random.default_rng(31), 0.6, 1.6); return {"tiles": [13, 5]}
+
+
+def ob_szpital(sc):
+    B.szpital(sc, np.random.default_rng(32), 0.5, 0.5); return {"tiles": [13, 10]}
+
+
+def ob_komenda(sc):
+    B.komenda(sc, np.random.default_rng(33), 0, 0, 24, 15.5, 3, "e"); return {"tiles": [8, 5]}
+
+
+def ob_ratusz(sc):
+    rng = np.random.default_rng(34)
+    B.kamienica(sc, rng, 0, 0, 19, 12.6, 3, ("s", "e"), "hip", B.STYLES[0], "gate", ("", SIGN_BG, (255, 255, 255)))
+    stone = B.solid(sc, (176, 160, 132)); cop = sc.texture(T.roof_copper(rng), wrap=True, key="copper")
+    face = Image.new("RGB", (120, 560), (168, 150, 120)); d = ImageDraw.Draw(face)
+    for y in range(0, 560, 20): d.line([0, y, 120, y], fill=(150, 134, 106))
+    for y in (190, 300, 410): d.rectangle([48, y, 72, y + 46], fill=(40, 42, 50), outline=(205, 190, 160), width=4)
+    d.ellipse([24, 60, 96, 132], fill=(252, 226, 150), outline=(70, 56, 40), width=5)
+    d.line([60, 96, 60, 70], fill=(30, 26, 22), width=5); d.line([60, 96, 78, 104], fill=(30, 26, 22), width=5)
+    t = sc.texture(face); x0, y0, x1, y1 = 7, 3.8, 12, 8.8; th = 27
+    for k, (a, b) in B.faces_of(x0, y0, x1, y1).items(): G.wall(sc, a, b, 0, th, t)
+    G.box(sc, x0 - .4, y0 - .4, th, x1 + .4, y1 + .4, th + .6, stone)
+    G.pyramid(sc, 9.5, 6.3, th + .6, 3.2, 5, cop, tile=2.0, n=8, rot=np.pi / 8)
+    G.cylinder(sc, 9.5, 6.3, 1.1, th + 4, th + 6.5, cop, None, n=8, su=4)
+    G.pyramid(sc, 9.5, 6.3, th + 6.5, 1.5, 8, cop, tile=2.0, n=8, rot=np.pi / 8)
+    return {"tiles": [6, 4]}
+
+
+def ob_fabryka(sc):
+    rng = np.random.default_rng(35)
+    br = next(s for s in (B.STYLES[8],))
+    B.kamienica(sc, rng, 0, 0, 41, 15.5, 4, ("s", "e"), "flat", br, "none", ("", SIGN_BG, (255, 255, 255)))
+    b = sc.texture(T.brick_wall(160, 160, rng), wrap=True, key="komin")
+    G.cylinder(sc, 6, 5, 1.7, 10, 44, b, None, n=12, su=4)
+    G.cylinder(sc, 6, 5, 1.95, 43, 44.6, b, B.solid(sc, (30, 28, 28)), n=12, su=4)
+    return {"tiles": [13, 5]}
+
+
+def ob_garaze(orient):
+    def f(sc):
+        g = T.graffiti; T.graffiti = lambda *a, **k: None
+        try: X.garaze(sc, np.random.default_rng(36 + (orient == "v")), .7, .2, n=7)
+        finally: T.graffiti = g
+        if orient == "v": obrot(sc, LW)
+        return {"tiles": [7, 2] if orient == "h" else [2, 7]}
+    return f
+
+
+def kam(orient, seed):      # waska dzialka 4x3: jedna albo dwie wyzsze kamienice srodmiejskie
+    def f(sc):
+        rng = np.random.default_rng(seed)
+        w, fl = [([12.8], [3]), ([6.4, 6.4], [3, 2]), ([7.2, 5.6], [2, 3]), ([12.8], [2])][seed % 4]
+        row(sc, rng, orient, w, fl, last_corner=seed % 2 == 0)
+        return {"tiles": [4, 3] if orient == "h" else [3, 4]}
+    return f
+
+
+def bez_dodatkow(f):        # bez graffiti i bez ladowiska na dachu szpitala
+    def g(sc):
+        g0, h0 = T.graffiti, B.helipad_tex
+        T.graffiti = lambda *a, **k: None
+        B.helipad_tex = lambda: Image.new("RGB", (64, 64), (70, 72, 78))
+        try: return f(sc)
+        finally: T.graffiti, B.helipad_tex = g0, h0
+    return g
+
+
+for _n, _f in (("kosciol", ob_kosciol), ("szpital", ob_szpital), ("komenda", ob_komenda), ("ratusz", ob_ratusz),
+               ("fabryka", ob_fabryka), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
+    JOBS["ob_" + _n] = (bez_dodatkow(_f), "ob", None)
+for _o in ("h", "v"):
+    for _s in range(4):
+        JOBS[f"kam_{_o}{_s}"] = (bez_dodatkow(kam(_o, 200 + _s + 20 * (_o == "v"))), "lot", _o)
+
+
 def run(name):
     fn, kind, o = JOBS[name]
     sc = Scene()
@@ -397,7 +480,7 @@ def run(name):
         img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=0.8,
                      sun=(-0.3, 0.4, 1.0), sun_col=(0.78, 0.80, 0.82), sky_col=(0.26, 0.29, 0.38), info=info)
     else:
-        img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=ZS, info=info, **(BLOK_NIGHT if name.startswith("blok") else NIGHT))
+        img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=ZS, info=info, **(BLOK_NIGHT if name.startswith(("blok", "ob_")) else NIGHT))
     img = grade(img, sat=0.9, contrast=1.05, warm=(1.0, 1.0, 1.0))
     a = np.asarray(img.getchannel("A"))
     ys, xs = np.nonzero(a > 6)
