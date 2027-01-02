@@ -4,6 +4,7 @@ from PIL import Image, ImageDraw, ImageFilter
 import textures as T
 from textures import PPM, shade, jitter
 import geometry as G
+import blok_detale as BD
 from buildings import solid
 from render import F_EMISSIVE, F_DOUBLE, F_CAMERA_ONLY, F_SHADOW_ONLY
 
@@ -399,7 +400,7 @@ def blok_facade(L, floors, rng, kind="front", pastel=None, entrances=4, mural=Fa
         if pastel is not None:
             c = PASTELS[(i // max(1, nb // entrances) + pastel) % len(PASTELS)]
         else:
-            c = jitter(base, rng, 6)
+            c = shade(base, rng.uniform(0.95, 1.05))
         d.rectangle([i * bw, 0, (i + 1) * bw, H - 1.2 * PPM], fill=c)
     # fugi miedzy plytami
     for i in range(nb + 1):
@@ -435,6 +436,8 @@ def blok_facade(L, floors, rng, kind="front", pastel=None, entrances=4, mural=Fa
         for f in range(floors):
             yb = H - 1.2 * PPM - f * fh * PPM
             if i in ent_bays:
+                if f == 0:
+                    continue  # tu sa drzwi i daszek (blok_detale.wejscie)
                 # klatka schodowa: pionowy pas okien (polpietra)
                 T.window(d, cx, yb - fh * PPM * 0.55 - 0.6 * PPM, 1.0, 1.0, rng, frame=(200, 200, 195), wall=base,
                          deco=None, lit_p=0.0, panes=2, sill=False)
@@ -449,23 +452,15 @@ def blok_facade(L, floors, rng, kind="front", pastel=None, entrances=4, mural=Fa
                 T.window(d, cx, yb - 2.1 * PPM, 1.5 if kind == "front" else 1.2, 1.4, rng,
                          frame=(230, 230, 228) if rng.random() < 0.7 else (120, 80, 50), wall=base, deco=None,
                          lit_p=0.06, panes=2)
-        if i in ent_bays:
-            yb = H
-            d.rectangle([cx - 1.0 * PPM, yb - 2.4 * PPM, cx + 1.0 * PPM, yb], fill=(80, 70, 55))
-            T.glass(d, (cx - 0.85 * PPM, yb - 2.25 * PPM, cx + 0.85 * PPM, yb - 1.0 * PPM), rng)
-            d.rectangle([cx - 0.85 * PPM, yb - 1.0 * PPM, cx + 0.85 * PPM, yb], fill=(95, 85, 65))
-            d.rectangle([cx + 1.1 * PPM, yb - 1.6 * PPM, cx + 1.35 * PPM, yb - 1.1 * PPM], fill=(60, 60, 60))  # domofon
-            num = sorted(ent_bays).index(i) + 1
-            d.rectangle([cx - 0.3 * PPM, yb - 3.3 * PPM, cx + 0.3 * PPM, yb - 2.8 * PPM], fill=(30, 60, 120))
-            d.text((cx, yb - 3.05 * PPM), str(num), font=T.font(T.FONT_B, 0.4 * PPM), fill=(240, 240, 240), anchor="mm")
-            T.graffiti(d, (cx - 3 * PPM, yb - 2.2 * PPM, cx - 1.2 * PPM, yb - 0.2 * PPM), rng, n=1)
     # okienka piwniczne
     for i in range(nb):
         cx = (i + 0.5) * bw
         if i not in ent_bays:
             d.rectangle([cx - 0.4 * PPM, H - 0.9 * PPM, cx + 0.4 * PPM, H - 0.5 * PPM], fill=(40, 40, 40))
-    for _ in range(int(L / 10)):
-        T.graffiti(d, (rng.uniform(0, W * 0.9), H - 2.0 * PPM, W, H - 0.2 * PPM), rng, n=1)
+    # napisy tylko na wolnych przeslach (nie na drzwiach i nie pod balkonami)
+    free = [i for i in range(nb) if i not in ent_bays and (kind != "front" or i % 2 == 0)]
+    for i in rng.permutation(free)[:int(L / 12)]:
+        T.graffiti(d, (i * bw + 4, H - 1.3 * PPM, (i + 1) * bw - 4, H - 0.1 * PPM), rng, n=1)
     # zacieki pod fugami
     return T.weather(img, rng, dirt=0.32, streaks=True), h
 
@@ -494,56 +489,31 @@ def blok(sc, rng, x0, y0, L=60.0, Dp=12.0, floors=11, pastel=None, entrances=4, 
     nb = int(L / bay)
     bw = L / nb
     ent_bays = sorted(set(int((k + 0.5) * nb / entrances) for k in range(entrances)))
-    ant = solid(sc, (70, 70, 72))
+    doors = [(168, 112, 70), (104, 146, 118), (122, 142, 172)][rng.integers(0, 3)]
     for i in ent_bays:
         # maszynownia windy nad klatka + antena
         cx = x1 - (i + 0.5) * bw  # lewa krawedz tekstury przy x1? (tekstura frontu: lewo = zachod)
         cx = x0 + (i + 0.5) * bw
         G.box(sc, cx - 1.6, y0 + 3, h - 0.5, cx + 1.6, y0 + 7.5, h + 2.6, {"n": conc, "e": conc, "s": conc, "w": conc,
                                                                            "t": tar}, tile=4.0)
-        G.box(sc, cx + 2.0, y0 + 5, h - 0.5, cx + 2.1, y0 + 5.1, h + 5.5, ant)
-        G.box(sc, cx + 1.4, y0 + 5.02, h + 4.5, cx + 2.7, y0 + 5.08, h + 4.56, ant)
-        # daszek nad wejsciem
-        G.box(sc, cx - 1.6, y1, 2.6, cx + 1.6, y1 + 1.5, 2.8, conc)
-        # schodki
-        G.box(sc, cx - 1.3, y1, 0, cx + 1.3, y1 + 1.2, 0.3, solid(sc, (130, 128, 124)))
+        BD.antena(sc, cx + 2.3, y0 + 5, h - 0.5)
+        BD.wejscie(sc, rng, cx, y1, ent_bays.index(i) + 1, doors, kind=0 if floors <= 5 else 1)
+    for i in range(nb):
+        if i not in ent_bays and i % 2 == 0:
+            BD.kominek(sc, x0 + (i + 0.5) * bw, y0 + Dp * 0.62, h - 0.5)
     # balkony 3D w co drugim przesle (nie na klatkach)
-    rails = [(170, 60, 50), (60, 90, 130), (150, 150, 146), (200, 170, 60), (90, 120, 80)]
-    glass = sc.texture(Image.new("RGB", (8, 8), (70, 85, 100)), wrap=True, key="bglass")
+    # barwy przygaszone, zeby detal nie zlewal sie w jaskrawa plame
+    rails = [(150, 66, 56), (72, 98, 128), (150, 150, 146), (184, 158, 78), (92, 118, 88)]
     for i in range(nb):
         if i % 2 != 1 or i in ent_bays:
             continue
         cx = x0 + (i + 0.5) * bw
-        rc = rails[(i // 2) % len(rails)] if pastel is None else (225, 225, 220)
-        rtx = sc.texture(rail_tex(rc, rng), key=("rail", rc))
+        rc = rails[(i // 2) % len(rails)] if pastel is None else (205, 205, 200)
+        kind = ("blacha", "plyty")[(i // 2) % 2]
         for f in range(floors):
-            zb = 1.2 + f * 2.8
-            G.box(sc, cx - 1.6, y1, zb - 0.12, cx + 1.6, y1 + 1.2, zb, conc)
-            if rng.random() < 0.18:  # zabudowany balkon
-                G.box(sc, cx - 1.6, y1, zb, cx + 1.6, y1 + 1.2, zb + 2.5, {"s": glass, "e": glass, "w": glass, "t": conc})
-                G.box(sc, cx - 1.6, y1 + 1.15, zb, cx + 1.6, y1 + 1.2, zb + 1.0, rtx)
-                continue
-            G.box(sc, cx - 1.6, y1 + 1.1, zb, cx + 1.6, y1 + 1.2, zb + 1.05, {"s": rtx, "n": rtx, "t": conc})
-            G.box(sc, cx - 1.6, y1, zb, cx - 1.5, y1 + 1.2, zb + 1.05, {"w": rtx, "e": rtx, "t": conc})
-            G.box(sc, cx + 1.5, y1, zb, cx + 1.6, y1 + 1.2, zb + 1.05, {"w": rtx, "e": rtx, "t": conc})
-            if rng.random() < 0.25:  # talerz satelitarny
-                G.cylinder(sc, cx + 1.1, y1 + 1.0, 0.32, zb + 1.3, zb + 1.36, solid(sc, (215, 215, 212)),
-                           solid(sc, (215, 215, 212)), n=10)
-            if rng.random() < 0.2:  # pranie
-                for k in range(4):
-                    c = [(220, 60, 60), (240, 240, 240), (60, 90, 170), (230, 200, 60)][rng.integers(0, 4)]
-                    xx = cx - 1.2 + k * 0.6
-                    G.box(sc, xx, y1 + 0.6, zb + 1.3, xx + 0.45, y1 + 0.63, zb + 1.9, solid(sc, c))
+            k = "prety" if rng.random() < 0.14 else kind  # pojedyncze balkony z golymi pretami
+            BD.balkon(sc, rng, cx, y1, 1.2 + f * 2.8, rc, k, top=f == floors - 1)
     return h
-
-
-def rail_tex(c, rng):
-    img = Image.new("RGB", (64, 20), c)
-    d = ImageDraw.Draw(img)
-    for x in range(0, 64, 6):
-        d.line([(x, 0), (x, 20)], fill=shade(c, 0.8), width=2)
-    d.rectangle([0, 0, 64, 2], fill=shade(c, 0.6))
-    return T.weather(img, rng, dirt=0.3, streaks=False)
 
 
 def trzepak(sc, x, y):

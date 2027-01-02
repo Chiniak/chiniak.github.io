@@ -119,11 +119,14 @@ def glass(d, box, rng, lit=False, curtain=None):
         t = i / h
         c = tuple(int(top[k] * (1 - t) + bot[k] * t) for k in range(3))
         d.line([(x0, y0 + i), (x1, y0 + i)], fill=c)
-    if not lit:  # odblask po skosie
+    refl = rng.uniform(0.1, 0.5)  # losowane zawsze, zeby wersja nocna miala ten sam uklad co dzienna
+    if not lit:  # odblask po skosie, przyciety do szyby
         wdt = x1 - x0
-        sx = x0 + wdt * rng.uniform(0.1, 0.5)
-        d.polygon([(sx, y0), (sx + wdt * 0.25, y0), (sx - wdt * 0.15, y1), (sx - wdt * 0.4, y1)],
-                  fill=(120, 140, 155))
+        sx = x0 + wdt * refl
+        for i in range(h):
+            a = sx - wdt * 0.4 * i / h
+            if a + wdt * 0.25 > x0:
+                d.line([(max(x0, a), y0 + i), (min(x1, a + wdt * 0.25), y0 + i)], fill=(120, 140, 155))
         d.rectangle([x0, y0, x1, y1], outline=None)
     if curtain:
         cw = (x1 - x0) * rng.uniform(0.18, 0.3)
