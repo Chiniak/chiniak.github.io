@@ -60,7 +60,8 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 - [P] Kamienice w podcieniach po wschodniej stronie, wśród nich Dom Burmistrza (nr 11) z ostrymi łukami; z tej strony gra pokazuje tylko tyły. Restauracja Staromiejska (nr 4/6) działa od 1958. Po zachodniej stronie Kołłątaja rząd kamieniczek z XVIII w. (pl.wikipedia.org).
 - [Na życzenie autora] Układ całej starówki sprawdzony z planem miasta: `starowka.py` układa domy w zwarte pierzeje z prawdziwych obrysów (wcześniej były dziury, brakowało m.in. rzędu między Kołłątaja a Podwalem); ulica obiega rynek z czterech stron.
 - [P] Kościół św. Jakuba ok. 25 x 59 m, dłuższą osią wzdłuż ul. Długosza (wcześniej obrócony o 90 stopni); kościół ewangelicki przy Zamkowej.
-- [Z] Kolor tynku, okna i lukarny ratusza; podcienia także na pierzei zachodniej i północnej, kolory, szczyty i wzory sgraffita; nawierzchnia rynku, parasole, ławki, donice; wygląd obu kościołów i to, że wieże stoją od południa.
+- [P] Południowe skrzydło ratusza: gładki dach dwuspadowy z murkami szczytowymi, okienka w szczycie, kamienny portal; przy rynku kamienice ze schodkowym szczytem i podcieniami (od zachodu) oraz z falistym szczytem (zdjęcia i opis: medievalheritage.eu).
+- [Z] Kolor tynku i okna ratusza sprzed 2003; podcienia na pierzei północnej, kolory, szczyty i wzory sgraffita; nawierzchnia rynku, parasole, ławki, donice; wygląd obu kościołów i to, że wieże stoją od południa.
 - Nie ma: fontanny i sceny z późniejszego remontu rynku. Zamek stoi jeszcze po staremu (miejsce 5).
 
 ## 5. Zamek

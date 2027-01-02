@@ -561,10 +561,14 @@ def ob_stary(sc):           # stary ratusz 1949-2003: cztery skrzydla wokol podw
     skrz(0, 0, W - .6, 11.2, h, 6.2, "x", {"e": (1,)})               # polnocne
     skrz(W - 5.6, 11.2, W - .6, 24.6, h, 3.4, "y", {"e": (3,)})           # polnocno-wschodnie, miedzywojenne
     skrz(0, D - 10.2, W, D, h, 7.2, "x", {"s": (4,), "e": (1,)})     # poludniowe, najstarsze
-    G.box(sc, 10, 11, 0, 19.6, 24.8, .04, B.solid(sc, (96, 92, 86))); okn = sc.texture(Image.new("RGB", (8, 8), (255, 214, 120)))
-    for x in (4.2, 9.6, 15.0, 20.4):                                  # lukarny od poludnia
-        G.box(sc, x - .8, D - 3.2, h + 1.0, x + .8, D - 1.2, h + 2.9, pl); G.gable_roof(sc, x - .8, D - 4.4, x + .8, D - 1.2, h + 2.9, .9, rt, pl, axis="y", ov=.12)
-        G.box(sc, x - .42, D - 1.22, h + 1.5, x + .42, D - 1.16, h + 2.6, okn)
+    G.box(sc, 10, 11, 0, 19.6, 24.8, .04, B.solid(sc, (96, 92, 86))); c = B.solid(sc, (40, 44, 56)); okn = sc.texture(Image.new("RGB", (8, 8), (255, 214, 120)))
+    for x in (0, W - .45):                                            # murki szczytowe nad polacia
+        for k in range(14): u = k / 14; G.box(sc, x, D - 10.2 + 5.1 * u, h + 7.2 * u, x + .45, D - 5.1 * u, h + 7.2 * (u + 1 / 14) + .35, pl)
+    for y, z, a in ((D - 7.6, 1.0, .35), (D - 6.1, 1.3, .55), (D - 4.1, 1.3, .55), (D - 2.6, 1.0, .35)):   # okienka w szczycie od wschodu
+        G.box(sc, W - .02, y - a - .1, h + .7, W + .03, y + a + .1, h + .9 + z, B.solid(sc, (222, 210, 184))); G.box(sc, W, y - a, h + .8, W + .05, y + a, h + .8 + z, okn if a > .5 else c)
+    kam = B.solid(sc, (150, 142, 128)); p = 25.0 * 4.5 / 8                 # kamienny portal od poludnia
+    for x in (p - 1.35, p + 1.0): G.box(sc, x, D, 0, x + .35, D + .3, 3.5, kam)
+    G.box(sc, p - 1.55, D, 3.5, p + 1.55, D + .42, 3.95, kam); G.box(sc, p - 1.5, D, 0, p + 1.5, D + .7, .28, kam)
     for x, y in ((6.5, D - 5.6), (18, D - 5.6), (5.6, 15), (5.6, 21), (14, 6)): G.box(sc, x - .45, y - .7, h + 4, x + .45, y + .7, h + 8.2, sc.texture(T.brick_wall(120, 120, rng), wrap=True, key="brick_small"))
     return {"tiles": [8, 11]}
 
