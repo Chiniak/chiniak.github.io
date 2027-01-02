@@ -344,7 +344,7 @@ BLOK_NIGHT = dict(sun=(-0.05, 0.6, 0.9), sun_col=(0.46, 0.48, 0.56), sky_col=(0.
 BLOK_D = 8.4    # glebokosc; reszta dzialki to balkony i schody
 
 
-def blok(orient, seed, floors=5, mural=False):
+def blok(orient, seed, floors=5, mural=False, L=LW, Dp=BLOK_D, klatki=2):
     def f(sc):
         w0, b0 = T.weather, G.box
         h = 1.2 + floors * 2.8 + 1
@@ -361,7 +361,8 @@ def blok(orient, seed, floors=5, mural=False):
             return b0(s, x0, y0, z0, x1, y1, z1, *a, **k)
         T.weather, G.box = weather, box
         try:
-            X.blok(sc, np.random.default_rng(seed), 0, 0, L=LW, Dp=BLOK_D, floors=floors, entrances=2, mural=mural)
+            X.NR_SZCZYT = False      # numer ze szczytu maluje gra, prawdziwy dla kazdego budynku
+            X.blok(sc, np.random.default_rng(seed), 0, 0, L=L, Dp=Dp, floors=floors, entrances=klatki, mural=mural)
         finally:
             T.weather, G.box = w0, b0
         if orient == "v":   # obrot: front z poludnia na wschod
@@ -383,6 +384,69 @@ JOBS["blok_h1"] = (blok("h", 5, mural=True), "lot", "h")
 JOBS["blok_v0"] = (blok("v", 9), "lot", "v")
 JOBS["blok_v1"] = (blok("v", 12), "lot", "v")
 JOBS["blok_w"] = (blok("h", 11, floors=11), "lot", "h")   # wiezowiec, 10 pieter
+JOBS["blok_wv"] = (blok("v", 14, floors=11), "lot", "v")
+JOBS["blok_h2"] = (blok("h", 21), "lot", "h")
+
+
+def pawilon(orient, seed, L=LW):      # osiedlowy pawilon handlowy: parterowy, plaski dach z okapem, witryny na calej dlugosci
+    def f(sc):
+        rng = np.random.default_rng(seed); D = 8.6; h = 4.1; PP = T.PPM
+        def sciana(l, witr):
+            W, H = int(l * PP), int(h * PP); im = Image.new("RGB", (W, H), (158, 154, 144)); d = ImageDraw.Draw(im)
+            for x in np.arange(0, l, 1.2): d.line([(x * PP, 0), (x * PP, H)], fill=(132, 128, 120), width=2)
+            d.rectangle([0, H - .45 * PP, W, H], fill=(104, 98, 90))
+            if witr:
+                n = int(l // 3.2); w = l / n; dr = {1, n - 2} if n > 4 else {n // 2}
+                for i in range(n):
+                    x0, x1 = (i * w + .16) * PP, ((i + 1) * w - .16) * PP; y0, y1 = H - 3.0 * PP, H - (.04 if i in dr else .5) * PP
+                    d.rectangle([x0 - 4, y0 - 4, x1 + 4, y1], fill=(74, 78, 82)); T.glass(d, (x0, y0, x1, y1), rng, "shop" if rng.random() < .8 or n < 5 else False)
+                    if i in dr:
+                        for q in (.34, .66): d.line([(x0 + (x1 - x0) * q, y0), (x0 + (x1 - x0) * q, y1)], fill=(70, 74, 78), width=6)
+                        d.line([(x0, y0 + .7 * PP), (x1, y0 + .7 * PP)], fill=(70, 74, 78), width=5)
+                    else:
+                        for _ in range(9): q = rng.uniform(x0 + 3, x1 - 12); e = rng.uniform(.25, .9) * PP; d.rectangle([q, y1 - e, q + rng.uniform(7, 15), y1 - 2], fill=tuple(int(v) for v in rng.uniform(60, 190, 3)))
+                        d.line([((x0 + x1) / 2, y0), ((x0 + x1) / 2, y1)], fill=(70, 74, 78), width=4)
+            else:
+                for i in range(int(l // 2.9)): x = (1.2 + i * 2.9) * PP; d.rectangle([x, H - 2.9 * PP, x + 1.1 * PP, H - 2.1 * PP], fill=(38, 44, 52), outline=(90, 90, 88), width=3)
+            return sc.texture(T.weather(im, rng, dirt=.35))
+        G.wall(sc, (L, D), (0, D), 0, h, sciana(L, True)); G.wall(sc, (0, 0), (L, 0), 0, h, sciana(L, False))
+        G.wall(sc, (L, 0), (L, D), 0, h, sciana(D, False)); G.wall(sc, (0, D), (0, 0), 0, h, sciana(D, False))
+        tar = sc.texture(T.roof_tar(rng), wrap=True, key="tarp"); kol = B.solid(sc, [(58, 84, 112), (122, 54, 48), (62, 96, 78)][seed % 3]); be = B.solid(sc, (140, 138, 132)); ce = B.solid(sc, (84, 86, 90))
+        G.box(sc, -.25, -.2, h, L + .25, D + .85, h + .75, {"n": kol, "e": kol, "s": kol, "w": kol, "t": be}); G.box(sc, .15, .2, h + .75, L - .15, D + .45, h + .78, tar, tile=6)
+        for k in range(3 if L > 15 else 1): x = L * (.2 + .28 * k); G.box(sc, x, 2.4, h + .75, x + 1.1, 3.5, h + 1.5, ce); G.box(sc, x + 1.6, 5.2, h + .75, x + 2.0, 5.6, h + 1.3, be)
+        G.box(sc, .2, D, 0, L - .2, D + .9, .16, be)
+        if orient == "v":
+            sc.V = [[(q[1], L - q[0], q[2]) for q in v] for v in sc.V]; sc.HINT = [(n[1], -n[0], n[2]) if n is not None else None for n in sc.HINT]
+        return {"sign": ["s" if orient == "h" else "e", .6 * GPM, (L - .6) * GPM, zpx(h + .06), zpx(h + .7)], "glass": ["s" if orient == "h" else "e", .5 * GPM, (L - .5) * GPM, zpx(.5), zpx(3.0)]}
+    return f
+
+
+for _o in "hv":
+    for _s in (0, 1): JOBS[f"paw_{_o}{_s}"] = (pawilon(_o, 31 + _s + 2 * (_o == "v")), "lot", _o)
+    JOBS[f"pawm_{_o}"] = (pawilon(_o, 35 + (_o == "v"), 12.8), "lot", _o)
+# osiedla stoja pod prawdziwymi katami z mapy: po jednym modelu na kat (OSIEDLA.katy), srodek modulu w (0, 0)
+def pod_katem(f, L, kat):
+    def g(sc):
+        meta = f(sc) or {}; c, s = np.cos(np.radians(kat)), np.sin(np.radians(kat))
+        q = lambda x, y: (x * c - y * s, x * s + y * c)
+        sc.V = [[(*q(p[0] - L / 2, p[1] - sc.POL), p[2]) for p in v] for v in sc.V]
+        sc.HINT = [(*q(n[0], n[1]), n[2]) if n is not None else None for n in sc.HINT]
+        return meta
+    return g
+
+
+def polowa(f, d):
+    def g(sc): sc.POL = d; return f(sc)
+    return g
+
+
+import re as _re
+_m = _re.search(r'const OSIEDLA=\{"katy":(\[.*?\])', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../index.html"), encoding="utf8").read())
+for _k, _kat in enumerate(json.loads(_m[1]) if _m else []):
+    for _n, _f, _L, _d in ((f"bl{_k}a", blok("h", 7 + _k * 31), LW, 4.48), (f"bl{_k}b", blok("h", 21 + _k * 37), LW, 4.48), (f"mu{_k}", blok("h", 5, mural=True), LW, 4.48),
+                           (f"wz{_k}", blok("h", 11 + _k * 29, floors=11, L=16.32, klatki=1), 16.32, 4.48), (f"pk{_k}", blok("h", 13 + _k * 23, floors=10, L=16.32, Dp=15.6, klatki=1), 16.32, 8.32),
+                           (f"pw{_k}", pawilon("h", 31 + _k), LW, 4.48), (f"pm{_k}", pawilon("h", 35 + _k, 12.8), 12.8, 4.48)):
+        JOBS[_n] = (pod_katem(polowa(_f, _d), _L, _kat), "lot", None)
 JOBS["station"] = (station, "station", None)
 JOBS["stadium"] = (stadium, "stadium", None)
 
@@ -1464,7 +1528,34 @@ def bez_dodatkow(f):        # bez graffiti i bez ladowiska na dachu szpitala
     return g
 
 
-for _n, _f in (("kosciol", ob_kosciol), ("szpital", ob_szpital), ("komenda", ob_komenda), ("ratusz", ob_ratusz),
+def ob_sklepik(nr):         # maly brazowy sklepik z lat 90. przy Dworcowej: deski, krata, blaszany daszek
+    def f(sc):
+        rng = np.random.default_rng(580 + nr); PP = T.PPM; L, D, h = 6.0, 4.4, 2.9; br = [(98, 66, 42), (84, 58, 40)][nr]
+        def deski(l, front):
+            W, H = int(l * PP), int(h * PP); im = Image.new("RGB", (W, H), br); d = ImageDraw.Draw(im); n = int(l / .16)
+            for i in range(n):
+                k = rng.uniform(.82, 1.12); d.rectangle([i * W / n, 0, (i + 1) * W / n - 2, H], fill=tuple(int(c * k) for c in br)); d.line([i * W / n, 0, i * W / n, H], fill=tuple(int(c * .5) for c in br), width=2)
+            d.rectangle([0, H - .3 * PP, W, H], fill=(70, 68, 66))
+            if front:
+                q = lambda a, b, c, e, k: d.rectangle([a * PP, H - e * PP, c * PP, H - b * PP], fill=k)
+                a = .55 if nr else 2.2; q(a - .08, .92, a + 3.28, 2.28, (52, 36, 26)); q(a, 1, a + 3.2, 2.2, (255, 206, 120))
+                for i in range(26): x = a + .1 + rng.uniform(0, 2.95); y = 1.02 + .4 * rng.integers(0, 3); q(x, y, x + rng.uniform(.07, .16), y + rng.uniform(.14, .3), tuple(int(v) for v in rng.uniform(70, 200, 3)))
+                for y in (1.4, 1.8): q(a, y - .03, a + 3.2, y, (110, 74, 44))
+                for x in np.arange(a, a + 3.25, .2): q(x - .018, 1, x + .018, 2.2, (40, 42, 46))
+                x = 4.4 if nr else .6; q(x - .07, 0, x + 1.07, 2.2, (46, 32, 24)); q(x, .05, x + 1, 2.13, (66, 44, 30)); q(x + .18, 1.15, x + .82, 1.95, (250, 200, 116)); q(x + .84, .95, x + .9, 1.1, (190, 186, 170))
+            return sc.texture(T.weather(im, rng, dirt=.3))
+        G.wall(sc, (L, D), (0, D), 0, h, deski(L, True)); G.wall(sc, (0, 0), (L, 0), 0, h, deski(L, False)); G.wall(sc, (L, 0), (L, D), 0, h, deski(D, False)); G.wall(sc, (0, D), (0, 0), 0, h, deski(D, False))
+        dach = B.solid(sc, (62, 52, 46)); be = B.solid(sc, (120, 118, 112)); G.box(sc, -.2, -.2, h, L + .2, D + .75, h + .22, {"n": dach, "e": dach, "s": dach, "w": dach, "t": sc.texture(T.roof_tar(rng), wrap=True, key="tars")}, tile=5)
+        from PIL import ImageFont
+        sz = Image.new("RGB", (900, 150), (224, 210, 170)); d = ImageDraw.Draw(sz); fo = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 104); d.text((450, 74), ["SPOŻYWCZY", "WARZYWA"][nr], font=fo, fill=(120, 40, 30), anchor="mm"); d.rectangle([4, 4, 895, 145], outline=(120, 40, 30), width=6)
+        G.wall(sc, (5.1, D + .78), (.9, D + .78), h + .02, h + .72, sc.texture(sz)); G.box(sc, .9, D + .66, h + .02, 5.1, D + .76, h + .72, dach)
+        x = 4.4 if nr else .6; G.box(sc, x - .2, D, 0, x + 1.2, D + .7, .16, be); G.box(sc, L - .9, D * .35, h + .2, L - .5, D * .35 + .4, h + .9, be)
+        for i in range(3): a = (2.4 if nr else 4.1) + i * .5; G.box(sc, a, D + .12, 0, a + .44, D + .5, .3, B.solid(sc, [(150, 50, 40), (60, 92, 60), (150, 130, 60)][i]))
+        obrot(sc, L); return {"tiles": [2, 2]}
+    return f
+
+
+for _n, _f in (("sklepik0", ob_sklepik(0)), ("sklepik1", ob_sklepik(1)), ("kosciol", ob_kosciol), ("szpital", ob_szpital), ("komenda", ob_komenda), ("ratusz", ob_ratusz),
                ("fabryka", ob_fabryka), ("brama", ob_brama), ("zamek", ob_zamek), ("basteja", ob_basteja), ("murz_h", ob_murz(12, 1)), ("murz_v", ob_murz(1, 7)), ("przygrodek", ob_przygrodek), ("amfi", ob_amfi), ("stary", ob_stary), ("urania", ob_urania), ("urania2", ob_urania2), ("dworzec", ob_dworzec), ("pks", ob_pks), ("biurowiec", ob_biurowiec), ("taxi", ob_taxi), ("szubienice", ob_szubienice), ("murp", ob_murp), ("planetarium", ob_planetarium), ("przyst", ob_przyst), *[(f"peronw{k}", ob_peronw(k)) for k in range(4)], *[(k, ob_wagon(k)) for k in ("en57a", "en57b", "en57c", "eu07", "wagon")], *[(f"autobus{k}", ob_autobus(k)) for k in range(3)], ("wiatapks", ob_wiatapks), *[(f"stoisko{k}", ob_stoisko(k)) for k in range(5)], ("stadion", ob_stadion), ("kasa", ob_kasa), ("gazeta", ob_gazeta), ("katedra", ob_katedra), ("ewang", ob_ewang), *[(f"rynv{k}", ob_ryn("v", k, 3)) for k in range(6)], *[(f"rynh{k}", ob_ryn("h", k + 1, 3)) for k in range(3)], ("staromiejska", ob_ryn("h", 3, 5, "RESTAURACJA STAROMIEJSKA")), ("garaze_h", ob_garaze("h")), ("garaze_v", ob_garaze("v"))):
     JOBS["ob_" + _n] = (bez_dodatkow(_f), "ob", None)
 for _o in ("h", "v"):
@@ -1483,7 +1574,7 @@ def run(name):
         img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=0.8,
                      sun=(-0.3, 0.4, 1.0), sun_col=(0.78, 0.80, 0.82), sky_col=(0.26, 0.29, 0.38), info=info)
     else:
-        img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=ZS, info=info, **(BLOK_NIGHT if name.startswith(("blok", "ob_")) else NIGHT))
+        img = render(sc, K=K, ss=2, ao_dirs=8, transparent=True, margin=6, night=True, zs=ZS, info=info, **(BLOK_NIGHT if name.startswith(("bl", "wz", "pk", "mu", "pw", "pm", "paw", "ob_")) else NIGHT))
     img = grade(img, sat=0.9, contrast=1.05, warm=(1.0, 1.0, 1.0))
     a = np.asarray(img.getchannel("A"))
     ys, xs = np.nonzero(a > 6)

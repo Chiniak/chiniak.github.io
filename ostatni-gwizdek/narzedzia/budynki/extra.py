@@ -386,6 +386,9 @@ def stadium(sc, rng, x0, y0, PL=80.0, PW=52.0, g=6.0, D=14.0, players=True):
 PASTELS = [(222, 200, 150), (205, 165, 150), (170, 190, 205), (190, 205, 165), (225, 215, 200)]
 
 
+NR_SZCZYT = True
+
+
 def blok_facade(L, floors, rng, kind="front", pastel=None, entrances=4, mural=False):
     fh = 2.8
     h = 1.2 + floors * fh + 1.0
@@ -417,7 +420,8 @@ def blok_facade(L, floors, rng, kind="front", pastel=None, entrances=4, mural=Fa
         GR.mural(img, (W * 0.14, H * 0.2, W * 1.86, H * 1.58), gm, 2 * PPM, CLUB_G, 1.12)
         return GR.sciana(img, (10, 2 * (H - 2.9 * PPM), 2 * W - 10, 2 * (H - 0.08 * PPM)), gr, 2 * PPM, 1.15, jasnosc=1.3, praca="KOGUT"), h
     if kind == "gable":
-        d.text((W / 2, H * 0.2), str(rng.integers(3, 40)), font=T.font(T.FONT_B, W * 0.25), fill=(90, 90, 88), anchor="mm")
+        nr = str(rng.integers(3, 40))
+        if NR_SZCZYT: d.text((W / 2, H * 0.2), nr, font=T.font(T.FONT_B, W * 0.25), fill=(90, 90, 88), anchor="mm")
         T.pomin_graffiti(rng, 3)
         img = T.weather(img, rng, dirt=0.3).resize((W * 2, H * 2), Image.BICUBIC)
         return GR.sciana(img, (10, 2 * (H - 2.9 * PPM), 2 * W - 10, 2 * (H - 0.08 * PPM)), rng.spawn(1)[0], 2 * PPM, 1.15, jasnosc=1.3), h

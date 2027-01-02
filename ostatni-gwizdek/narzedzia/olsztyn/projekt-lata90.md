@@ -7,13 +7,13 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 | nr | miejsce | stan |
 |---|---|---|
 | 1 | Hala Urania | zrobione, zatwierdzone |
-| 2 | Stadion i otoczenie | zrobione, do zatwierdzenia |
-| 3 | Targ Rybny i Wysoka Brama | zrobione, do zatwierdzenia |
-| 4 | Stary ratusz i rynek | zrobione, do zatwierdzenia |
-| 5 | Zamek, amfiteatr i park Podzamcze | zamek z amfiteatrem zrobiony i zatwierdzony |
+| 2 | Stadion i otoczenie | zrobione, zatwierdzone |
+| 3 | Targ Rybny i Wysoka Brama | zrobione, zatwierdzone |
+| 4 | Stary ratusz i rynek | zrobione, zatwierdzone |
+| 5 | Zamek, amfiteatr i park Podzamcze | zrobione, zatwierdzone |
 | 6 | Dworzec Główny i PKS | zrobione, zatwierdzone |
-| 7 | Plac Dunikowskiego („szubienice”) i planetarium | zrobione, do zatwierdzenia |
-| 8 | Osiedla bloków: podwórka, place zabaw, parkingi | |
+| 7 | Plac Dunikowskiego („szubienice”) i planetarium | zrobione, zatwierdzone |
+| 8 | Osiedla bloków: podwórka, place zabaw, parkingi | zrobione, do zatwierdzenia |
 | 9 | Podwórka kamienic i garaże | |
 
 ## 1. Hala Urania
@@ -90,3 +90,33 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 - [P] Położenie i kierunek jak na mapie i zdjęciach: po południowej stronie alei, wejście, schody i plac od zachodu, aleja po lewej ręce wchodzącego. Front, napis i mozaika są więc odwrócone od kamery; widać dach z kopułą, atrium i skrzydła od południa i wschodu. Szerokie schody schodzą z wejścia na plac wprost na trzy maszty (ustawienie masztów na osi: na życzenie).
 - [Z] Skrzydła uproszczone, okna od wschodu i rozmieszczenie ławek uzupełnione. Centaurus i Aura pominięte (późniejsze).
 - Źródła: pl.wikipedia.org (Pomnik Wyzwolenia Ziemi Warmińsko-Mazurskiej, Planetarium w Olsztynie), dzieje.pl, oko.press, spidersweb.pl, olsztyn.ap.gov.pl.
+
+## 8. Osiedla bloków
+
+- Dane: `osiedla.py` (uruchamiać po `generuj.py`) zapisuje w `OSIEDLA` prawdziwe podjazdy, chodniki, parkingi, place zabaw i boiska w promieniu ok. 40 m od bloków. Resztę układa `podworka()` w index.html, z tym samym wynikiem przy każdym uruchomieniu.
+- Wieżowce stoją tam, gdzie mapa podaje co najmniej 8 pięter (97 działek, najwięcej na Kormoranie); sprite'y `blok_w`, `blok_wv`.
+- Małe niskie budynki między blokami i sklepy na osiedlach to pawilony (`paw_*`, `pawm_*`), nie kamienice.
+- Przed blokiem: opaska z płyt, dojście z każdej klatki, ławka, trzepak, suszarka z praniem, gazon. Przy podjazdach zatoki z trylinki i śmietniki za murkiem. Place zabaw: piaskownica, huśtawka, drabinki albo rakieta.
+- Zmyślone (brak danych z epoki): dokładne miejsca zatok, trzepaków, śmietników i części placów zabaw. Mapa jest dzisiejsza, więc mogą się trafić bloki i podjazdy młodsze niż lata 90.
+- Źródło o Kormoranie: https://pl.wikipedia.org/wiki/Osiedle_Kormoran
+
+## Numery domów
+
+- `adresy.py` (uruchamiać na końcu, po `generuj.py`, `starowka.py`, `osiedla.py`) przypisuje działkom prawdziwe adresy z państwowego rejestru (Overture Maps, theme=addresses; pobiera je `pobierz.py`).
+- Na blokach numer jest malowany na szczycie, na innych domach wisi niebieska tabliczka. Kilka działek jednego długiego budynku może mieć ten sam numer.
+- Rejestr jest dzisiejszy: numery z lat 90. mogły się miejscami różnić. Budynki bez adresu w rejestrze nie mają numeru.
+
+## Układ bloków
+
+- Bloki, wieżowce i pawilony stoją pod prawdziwym kątem z mapy (`OSIEDLA.bloki`, 14 kątów w `OSIEDLA.katy`). Jeden budynek to jedna prosta linia modułów; osobne budynki się nie stykają. Schodkowe są tylko te, które mają taki obrys w rzeczywistości.
+- Wieżowce składają się z modułów po jednej klatce (16,3 m): 33 m to 2 klatki, 49 m to 3, 65 m to 4, czyli dwa dwuklatkowe złączone (np. Dworcowa 58). Punktowce ok. 34 x 17 m (Dworcowa 10-18, Kołobrzeska 13) mają osobny, głębszy model.
+- Modele na każdy kąt robi `gra.py` (`bl`, `wz`, `pk`, `pw`, `pm`, `mu` + numer kąta). Po zmianie kątów trzeba je wyrenderować od nowa i wkleić `osadz.py`.
+
+
+## Dworcowa 58 i okolica (pamięć autora)
+
+- Czarny żwirowy parking za blokiem, główny wjazd od Dworcowej (`zwir` w `MIASTA.olsztyn`); przed nim dwa małe brązowe sklepiki (`ob_sklepik0/1`, napisy [Z]).
+- Wydeptana ścieżka od bloku do skrzyżowania Dworcowej z Żołnierską.
+- Nie było: Dworcowej 48A oraz Żołnierskiej 41A i 41B (`niema`), tylko trawnik.
+
+Mapa postępu: `node narzedzia/mapa/zrob.js katalog`, potem wysłać katalog jako artefakt; stany miejsc są w tablicy `M` w `narzedzia/mapa/index.html`.
