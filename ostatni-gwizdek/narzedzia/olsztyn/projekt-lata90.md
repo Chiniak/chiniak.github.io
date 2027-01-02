@@ -36,6 +36,9 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 - [P] Marka opon Kormoran od 1994 (pl.wikipedia.org, Michelin Polska). Logo Kormorana i herb MOKS Stomil Olsztyn 1945 przerysowane z obrazków od autora gry (`budynki/herb.py`, `KORMORAN` w index.html).
 - [Na życzenie autora] Litery STOMIL OLSZTYN, herb i tablica Kormorana na dachu trybuny, bandy przy boisku, dwa wyjścia spod ziemi dla piłkarzy na linii środkowej. Bez potwierdzenia w zdjęciach.
 - [Z] Banery na ogrodzeniu, tablica na koronie obok zegara, billboard przy ul. Leonharda, przebieg ogrodzenia dookoła podkowy, schody na koronę od zewnątrz, ścieżki wydeptane, kępy i gatunki drzew.
+- [P] Dojście do kas: w planie miasta (Overture/OSM) od al. Piłsudskiego do wejścia głównego biegnie prosta droga tylko dla pieszych, ok. 117 m, a auta wjeżdżają na parking od zachodu. Model terenu (elevation-tiles-prod) daje ok. 4,5 m spadku od alei do kas.
+- [Z pamięci autora] Dojście szerokie, jeden stopień co 2-3 m, przystanek autobusowy u góry, przy ulicy. Zdjęć nie znaleziono.
+- [Z] Szerokość 13 m, stopień co 3 m, nawierzchnia z płyt, murki i lampy po bokach, przejście dla pieszych przy przystanku; czy zachodni wjazd na parking istniał już w latach 90.
 - Nie ma: krzesełek plastikowych, masztów, osiedla na południe od stadionu (budowa „Park 69”), pływalni na zachód od parkingu.
 
 ## 3. Targ Rybny i Wysoka Brama

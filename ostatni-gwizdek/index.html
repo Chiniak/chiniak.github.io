@@ -232,6 +232,8 @@ const UL={
  plyty:{w:56,c:12,s:'plyty',r:1.2},               // osiedlowa z płyt drogowych
  deptak:{w:64,c:0,s:'bruk',r:1,pie:1},
  grunt:{w:40,c:0,s:'ziemia',r:.5},
+ dojazd:{w:58,c:0,s:'asfalt',r:2.4},              // przejazd przez parking, bez chodnika
+ schodnia:{w:134,c:0,s:'plytki',r:.3,pie:1},     // długie, szerokie dojście ze stopniem co 3 m
  alejka:{w:26,c:0,s:'chodnik',r:.2,pie:1},
  przedept:{w:13,c:0,s:'ziemia',r:-1,pie:1},       // ścieżka wydeptana na skróty przez trawnik
  kolej:{w:48,c:0,s:'tluczen',r:-2,kol:1}
@@ -247,17 +249,18 @@ const MIASTA={
    ['plyty',[[519.5,452.1],[518.6,458],[518.2,464.5],[516.6,467.6],[489,466.9],[462.7,465.6],[459.5,460.8],[449.4,457.8]],'dojazd do hali Urania'],
    ['alejka',[[460.2,421.3],[459.1,423.7],[458.6,431],[458.2,436],[457.2,441],[456.4,446],[454,458.2]],''],['alejka',[[467.6,453.8],[462,454.6],[458.9,454.6],[458.5,458.9]],''],
    // stadion: wjazd od al. Piłsudskiego przez bramę główną i dalej wzdłuż trybuny krytej
-   ['boczna',[[719.4,421.4],[719.5,408],[720.2,384],[720.9,377],[725,369.8],[726.2,363.3]],'dojazd na stadion'],
+   ['boczna',[[677.1,420],[677.6,407],[681.2,402],[682.7,381],[685.4,378.3],[690,377.95],[698.8,377.95]],'dojazd na stadion'],['dojazd',[[698.8,377.95],[717.5,377.95],[721.2,376.4],[725,369.8],[726.2,363.3]],'dojazd na stadion'],
+   ['schodnia',[[719.8,384.2],[719.8,402],[719.8,419.6]],'dojście do kas'],
    // wydeptane skróty wokół stadionu: do przystanków, na boiska i przez trawnik do alei
    ['przedept',[[735,391],[744,391.6],[754,392.4],[766,391.6],[775,386],[781,381.5]],''],['przedept',[[729,394.4],[731,401],[735.5,410],[738,417.5]],''],['przedept',[[757,392.4],[754.5,401],[747,410.5],[740,417]],''],
-   ['przedept',[[718,327],[709,333],[699,336.5],[688.5,344]],''],['przedept',[[709,362],[711.5,364.8]],''],['przedept',[[720,400],[711,405],[703,412],[697,419]],''],['przedept',[[741,305],[752,303.5],[764,304],[777,308.5]],''],
+   ['przedept',[[718,327],[709,333],[699,336.5],[688.5,344]],''],['przedept',[[709,362],[711.5,364.8]],''],['przedept',[[717.8,400],[711,405],[703,412],[697,419]],''],['przedept',[[741,305],[752,303.5],[764,304],[777,308.5]],''],
    ['alejka',[[472,422.9],[496,423.3],[516,423.6]],''],['alejka',[[517.9,422.6],[517.6,431.9],[517,446],[516.5,464]],'']],
   strefy:OLSZTYN.strefy.map(([k,q])=>[k,'p',pary(q)]),woda:OLSZTYN.woda.map(pary),dzialki:OLSZTYN.dzialki,
   place:[{k:'plac',s:'chodnik',p:[[56,449],[68,449],[68,460],[56,460]]},
    {k:'rynek',s:'bruk',p:[[66,489.5],[82,489.5],[82,500.5],[66,500.5]]},
    // stadion: chodnik pod trybuną, plac za bramą i przed bramą, parking asfaltowy i postój wzdłuż drogi
-   {k:'taras',s:'chodnik',p:[[727.6,324],[736,324],[736,372.4],[727.6,372.4]]},{k:'taras',s:'plytki',p:[[727.6,372.4],[738,372.4],[738,384.4],[721.6,384.4],[722.4,377.5],[725.4,372.4]]},
-   {k:'taras',s:'plytki',p:[[721.4,385.4],[735,385.4],[735,394.4],[721.1,394.4]]},
+   {k:'taras',s:'chodnik',p:[[727.6,324],[736,324],[736,372.4],[727.6,372.4]]},{k:'taras',s:'plytki',p:[[727.6,372.4],[738,372.4],[738,384.4],[717.2,384.4],[717.2,380],[721.4,379.2],[724,375.4],[725.4,372.4]]},
+   {k:'taras',s:'plytki',p:[[721.4,384.4],[735,384.4],[735,394.4],[721.1,394.4]]},{k:'taras',s:'plytki',p:[[712.4,384.4],[718,384.4],[718,388.4],[712.4,388.4]]},
    {k:'droga',s:'asfalt',p:[[699,364.6],[723.6,364.6],[723.2,370],[719.2,377],[718.6,384],[699,384]]},
    {k:'parking',s:'asfalt',r:[700,365.4,17,4.7]},{k:'parking',s:'asfalt',r:[700,372.2,17,4.7]},{k:'parking',s:'asfalt',r:[700,379,17,4.7]},{k:'parking',s:'asfalt',r:[717.9,327,4.6,34]},
    {k:'bramy',s:'plyty',p:[[390,54.2],[414,54.2],[414,63],[390,63]]},
@@ -278,8 +281,10 @@ const MIASTA={
   banery:[[727.5,384.75,'x',3.9,17,6,0],[731.6,384.75,'x',3.9,17,6,1],[700,384.75,'x',3.9,17,6,0],[704.2,384.75,'x',3.9,17,6,1],[708.4,384.75,'x',3.9,17,6,0],[777.4,398.4,'y',7,32,24,0,1]],
   szpaler:[...Array.from({length:12},(_,i)=>[739+i*3.4,388.6]),...Array.from({length:9},(_,i)=>[696.6,364+i*2.6])].map(([x,y])=>[x|0,y|0,4]),
   // zielone ogrodzenie z bramą między kasami (przerwa na jezdni)
-  ploty:[[[698.4,363.4],[698.4,384.6],[713.6,384.6]],[[716.8,384.6],[717.6,384.6]],[[722.4,384.6],[723.8,384.6]],[[727,384.6],[735.8,384.6],[735.8,386.4],[743,386],[751.8,387],[763,386],[771.5,380.3],[777,372.5],[779.5,363],[779.6,349],
+  ploty:[[[698.4,363.4],[698.4,376.4]],[[698.4,379.5],[698.4,384.6],[713.6,384.6]],[[716.8,384.6],[717.6,384.6]],[[722.4,384.6],[723.8,384.6]],[[727,384.6],[735.8,384.6],[735.8,386.4],[743,386],[751.8,387],[763,386],[771.5,380.3],[777,372.5],[779.5,363],[779.6,349],
    ...Array.from({length:15},(_,i)=>{const a=-i*127/14*Math.PI/180;return[754.8+24.8*Math.cos(a),334.7+24.8*Math.sin(a)]}),[737.2,320.6],[736.4,323.6]]],
+  // dojście ze stopniami co 3 m, opada na północ: [x,y,szerokość,długość]; stałe przystanki [x,y] przy najbliższej jezdni
+  schodnie:[[717.7,385.5,4.2,33.8]],przystanki:[[712.4,421.5]],pasy:[[716.2,421.5],[716.2,426.7]],
   // schody: [x,y górnego narożnika, szerokość, kierunek zejścia 's'|'e', stopnie w kolejnych biegach]; równoległe do siatki, wymiary liczy schodyGeo
   schody:[[470.6,423.6,3.4,'s',[6,6]],[501.8,423.6,3.4,'s',[6,6]],[457.9,434.3,2.5,'e',[5]]],
   // skarpa: nasyp opadający ku drugiej krawędzi
@@ -291,7 +296,7 @@ const MIASTA={
    ...[[460.4,439.6],[466.6,439.6],[463.4,433],[470,437],[485,431.4],[492,431.4]].map(([x,y],i)=>['lawka',x,y,i<2?i*2:2]),
    ...Array.from({length:20},(_,i)=>['krzak',476.8+i*1.25,428.05]),...Array.from({length:13},(_,i)=>['krzak',502,437+i*1.35]),...Array.from({length:8},(_,i)=>['krzak',460.5+i*1.35,441.6+i*.1])],
   miejsca:[[457,417,519,468,'hala Urania'],[696,310,780,396,'stadion OSiR']],
-  lampy:[[699.4,371.1],[708.6,371.1],[717.4,371.1],[699.4,378],[708.6,378],[717.4,378],[722.9,330],[722.9,339],[722.9,348],[722.9,357],[727.9,328],[727.9,338],[727.9,348],[727.9,358],[727.9,368],[723.4,380],[732,380],[722.6,386.4],[728.2,386.4],[734.4,391],[724,394],[472.4,417.5],[481,422.6],[490,422.6],[499,422.6],[508,422.6],[516,431.2],[503,442.2],[509,442.2],[515,442.2],[503,449.2],[509,449.2],[515,449.2],[509,455.6],[503.6,433.6],[474.5,431],[488.5,432.6],[467.5,440.5],[468,452],[460.4,433],[489,465.2],[478,465],[500,465.5]],
+  lampy:[[699.4,371.1],[708.6,371.1],[717.4,371.1],[700,379.1],[708.6,379.1],[716.6,379.1],[722.9,330],[722.9,339],[722.9,348],[722.9,357],[727.9,328],[727.9,338],[727.9,348],[727.9,358],[727.9,368],[723.4,380],[732,380],[728.2,386.4],[734.4,391],[724,394],[472.4,417.5],[481,422.6],[490,422.6],[499,422.6],[508,422.6],[516,431.2],[503,442.2],[509,442.2],[515,442.2],[503,449.2],[509,449.2],[515,449.2],[509,455.6],[503.6,433.6],[474.5,431],[488.5,432.6],[467.5,440.5],[468,452],[460.4,433],[489,465.2],[478,465],[500,465.5]],
   // [sprite, x, y, 1 = dokładnie w tym miejscu]
   ob:[['ob_kasa',713.6|0,383,1],['ob_kasa',724,383,1],['ob_brama',88,445,1],['ob_zamek',22,461,1],['ob_stary',69,493,1],['ob_ratusz',93,394,0],['ob_kosciol',104,492,0],['ob_kosciol',258,338,0],['ob_kosciol',137,167,0],['ob_kosciol',674,289,0],['ob_kosciol',424,79,0],
    ['ob_komenda',129,258,0],['ob_urania',478,438,1],['ob_urania2',482,460,1],['ob_szpital',590,515,0],['ob_fabryka',500,80,0],['ob_fabryka',560,100,0],['ob_fabryka',640,70,0],['ob_fabryka',650,120,0],['ob_fabryka',580,150,0]],
@@ -344,6 +349,7 @@ function siecUlic(pl){
  // gdzie kończy się skrzyżowanie na każdym ramieniu: tam pasy i przerwa w oznakowaniu
  for(const j of wezly)for(const a of j.a){let d=j.r||0;if(!j.r)for(const b of j.a){if(b.st===a.st)continue;const sn=Math.abs(a.dx*b.dy-a.dy*b.dx);d=Math.max(d,b.st.w/2/Math.max(.55,sn)+(Math.abs(a.dx*b.dx+a.dy*b.dy))*a.st.w/2*.7)}
   a.d=d;a.st.J.push([a.s+Math.min(0,a.z*(d+34)),a.s+Math.max(0,a.z*(d+34))]);const s=a.s+a.z*(d+19);if(s>20&&s<a.st.L-20&&!a.st.cx.some(c=>Math.abs(c.s-s)<40))a.st.cx.push({s,pasy:0})}
+ for(const [x,y] of pl.pasy||[]){let b=null,bd=40;for(const st of ulice)if(jezdna(st))st.p.forEach((p,i)=>{const d=Math.hypot(p[0]-x*T,p[1]-y*T);if(d<bd){bd=d;b=[st,i*KR]}});if(b)b[0].cx.push({s:b[1],pasy:0,zawsze:1})}
 }
 const przyWezle=(st,s,m=0)=>st.J.some(([a,b])=>s>a-m&&s<b+m);
 // Schody w rzucie: punkt na wysokości z leży na planie przesunięty o (-z,-z), więc zejście o H przesuwa dół o (H,H).
@@ -418,7 +424,7 @@ function build(m){
  for(const [x,y] of plan.lampy||[])if(free(x*T,y*T))lamps.push([x*T,y*T]);
  for(const p of place)if(!/parking|droga|taras/.test(p.k))p.q.forEach((a,i)=>{const c=p.q.reduce((s,v)=>[s[0]+v[0]/p.q.length,s[1]+v[1]/p.q.length],[0,0]),x=a[0]+(c[0]-a[0])*.12,y=a[1]+(c[1]-a[1])*.12;if(free(x,y)&&!lamps.some(l=>Math.hypot(l[0]-x,l[1]-y)<70))lamps.push([x,y])});
  // pasy tylko na asfalcie i nie wszędzie
- for(const st of ulice)for(const c of st.cx)c.pasy=st.s==='asfalt'&&(st.r>=4?rng()<.85:rng()<.55)?1:0;
+ for(const st of ulice)for(const c of st.cx)c.pasy=c.zawsze||st.s==='asfalt'&&(st.r>=4?rng()<.85:rng()<.55)?1:0;
  // parki: środki stref zieleni, tam kręcą się dilerzy
  for(const z of strefy)if(z[0]==='park'){const c=z[2].reduce((s,v)=>[s[0]+v[0]/z[2].length,s[1]+v[1]/z[2].length],[0,0]),f=nearestFree(c[0]|0,c[1]|0);if(f)parks.push({x:f[0]*T+T/2,y:f[1]*T+T/2})}
 }
@@ -769,6 +775,7 @@ function cityBuild(){
  // przystanki: autobus i tramwaj, po prawej stronie jezdni, na głównych ulicach
  const kand=[];for(const st of ulice)if(st.r>=3&&st.c)for(let s=130;s<st.L-130;s+=90)if(!przyWezle(st,s,46))for(const z of[1,-1])kand.push([st,s,z]);
  for(let i=kand.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[kand[i],kand[j]]=[kand[j],kand[i]]}kand.sort((a,b)=>b[0].r-a[0].r);
+ for(const [x,y] of plan.przystanki||[]){let b=null,bd=90;for(const st of ulice)if(st.r>=3&&st.c)for(let s=40;s<st.L-40;s+=8)for(const z of[1,-1]){const p=naOsi(st,s,z*(st.w/2+8)),d=Math.hypot(p[0]-x*T,p[1]-(y-1.5)*T);if(d<bd){bd=d;b=[st,s,z]}}if(b)kand.unshift(b)}
  const sts=[];for(const [st,s,z] of kand){if(sts.length>=plan.przyst)break;const [x,y,tx0,ty0]=naOsi(st,s,z*(st.w/2+8)),nx=ty0*z,ny=-tx0*z,tx=tx0,ty=ty0;     // n: z chodnika na jezdnię
   if(x<60||y<60||x>MW-60||y>MH-60||!free(x,y)||Math.hypot(x-startC.x,y-startC.y)<6*T||sts.some(q=>Math.hypot(q[0]-x,q[1]-y)<15*T))continue;
   if(S.ents.some(o=>!o.gone&&/^(bin|kiosk|phone|car|bike|bench|stop)$/.test(o.k)&&Math.hypot(o.x-x,o.y-y)<52)||przyDrz(x,y,40))continue;
@@ -2440,6 +2447,23 @@ function gruntPlan(m){
     for(let k=0;k<14;k++){const i=1+(r()*(pr.length-2)|0),u=r(),[b0,z0]=pr[i],[b1,z1]=pr[i+1]||pr[i],v=a+r()*M;pl([0,1,2].map(j=>pt(v+j%2*3,b0+(b1-b0)*u+j*1.5,z0+(z1-z0)*u+hw)),'rgba(40,44,32,.3)')}}
    // trawa wchodząca na krawędzie
    for(const a of[-M-1,w+M+1])for(let k=0;k<G.b/2.2;k++){const u=r()*G.b;let i=1;while(i<pr.length-2&&pr[i+1][0]<u)i++;const [b0,z0]=pr[i],[b1,z1]=pr[i+1],p=pt(a+(r()-.5)*4,u,z0+(z1-z0)*((u-b0)/((b1-b0)||1))),h=2+r()*4;ln(p,[p[0]-h+(r()-.5)*3,p[1]-h+(r()-.5)*3],['#26331c','#33421f','#3d4c27'][r()*3|0],1.1)}})}
+ // dojście do stadionu: teren opada o ok. 4,5 m, więc każda długa płyta ma czoło wystające nad niższą
+ for(const [X,Y,sz,dl] of plan.schodnie||[]){const x=X*T,y=Y*T,w=sz*T,n=Math.round(dl*T/30),s=dl*T/n,Z=4,M=8,K=4;
+  for(let i=0;i<n;i++){const a=y+i*s,b=a+s;gop(x-M-Z-14,a-Z-14,x+w+M+12,b+8,c=>{const r=mulberry(i*77+5),q=(u,v,z)=>[x+u-z,v-z],wz1=v=>Z*(b-v)/s,pl=(p,f)=>{c.fillStyle=f;c.beginPath();p.forEach((e,i)=>i?c.lineTo(e[0],e[1]):c.moveTo(e[0],e[1]));c.closePath();c.fill()},ln=(p,k,f,l)=>{c.strokeStyle=f;c.lineWidth=l;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(k[0],k[1]);c.stroke()},
+     szary=(v,o=1)=>`rgba(${v+4|0},${v|0},${v-8|0},${o})`,pas=(u0,u1,v0,v1,f,d=0)=>pl([q(u0,v0,wz1(v0)+d),q(u1,v0,wz1(v0)+d),q(u1,v1,wz1(v1)+d),q(u0,v1,wz1(v1)+d)],f);
+   c.lineCap='butt';
+   for(const [d,o] of[[8,.13],[5,.17],[3,.22]])pl([q(0,a,Z),q(w,a,Z),[x+w-Z,a-Z-d],[x-Z,a-Z-d]],`rgba(6,6,8,${o})`);                  // cień uskoku na niższej płycie
+   pas(0,w,a,b,szary(70));
+   const m=10,pw=w/m;for(let k=0;k<m;k++)for(let j=0;j<2;j++){const v0=a+6+j*(s-6)/2,v1=v0+(s-6)/2;pas(k*pw+.5,(k+1)*pw-.5,v0+.5,v1-.3,szary(76+r()*17));if(r()<.1)pas(k*pw+.5,(k+1)*pw-.5,v0+.5,v1-.3,'rgba(30,32,26,.28)')}
+   pas(w*.28,w*.72,a+6,b,'rgba(215,208,190,.05)');                                                              // wydeptany środek
+   pas(0,w,a,a+6,szary(128));ln(q(0,a+.5,Z),q(w,a+.5,Z),'rgba(232,226,210,.6)',1);ln(q(0,a+6,wz1(a+6)),q(w,a+6,wz1(a+6)),'rgba(12,12,12,.55)',1);      // betonowy nosek stopnia
+   for(let k=1;k<5;k++)ln(q(k*w/5,a,Z),q(k*w/5,a+6,wz1(a+6)),'rgba(20,20,20,.45)',.8);
+   if(r()<.6){const u=r()*(w-12),l=3+r()*6;pl([q(u,a,Z),q(u+l,a,Z),q(u+l*.6,a+1+r()*2,Z-.4)],'rgba(46,44,38,.6)')}                            // obite krawędzie
+   for(let k=0;k<5;k++){const u=r()*w,h=2+r()*3,v=b-1;ln([x+u,v],[x+u-h,v-h-r()*2],['#26331c','#33421f'][r()*2|0],1)}
+   // murki po bokach: każdy odcinek poziomy, więc schodkują razem ze stopniami
+   for(const u of[-M,w]){pl([q(u+M,a,Z+K),q(u+M,b,K),q(u+M,b,-1),q(u+M,a,-1)],szary(50));pl([q(u,b,K),q(u+M,b,K),q(u+M,b,-1),q(u,b,-1)],szary(40));
+    pas(u,u+M,a,b,szary(112+r()*10),K);ln(q(u+M,a,Z+K),q(u+M,b,K),'rgba(222,216,200,.35)',.9);ln(q(u,a,Z+K),q(u+M,a,Z+K),'rgba(225,220,204,.5)',1)}
+   for(const u of[-M-1,w+M+1])for(let k=0;k<9;k++){const v=a+r()*s,h=2+r()*4,X0=x+u+(r()-.5)*4;ln([X0,v],[X0-h+(r()-.5)*3,v-h],['#26331c','#33421f','#3d4c27'][r()*3|0],1.1)}})}}
  // torowiska tramwajowe
  for(const st of U){if(!st.tory)continue;
   if(st.k==='aleja')for(const [a,b] of miedzyWezlami(st,-4)){const p=sciezka(st,0,a,b);gop(...bb(st,40),c=>{c.lineCap='butt';c.strokeStyle='#74787c';c.lineWidth=72;c.stroke(p);c.strokeStyle=wz('tluczen');c.lineWidth=66;c.stroke(p)})}
