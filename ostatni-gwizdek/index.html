@@ -1478,6 +1478,10 @@ class Siatka{
  // reflektor zwrócony w przód; s = promień 0..1
  lampa(x,cy,cz,r,m){const n=24,R=[[0,.3],[.5,.25],[.84,.16],[.86,.24],[1,.14],[1.04,-.5]];for(let i=0;i<n;i++)for(let k=0;k<5;k++){const P=(t,q)=>[x+R[q][1],cy+r*R[q][0]*Math.cos(t),cz+r*R[q][0]*Math.sin(t)],N=(t,q)=>{const w=q<3?R[q][0]*.45:q===5?4:1;return[1,Math.cos(t)*w,Math.sin(t)*w]},a=i/n*Math.PI*2,b=(i+1)/n*Math.PI*2;
   this.tri(P(a,k),P(a,k+1),P(b,k+1),N(a,k),N(a,k+1),N(b,k+1),m,[R[k][0],R[k+1][0],R[k+1][0]]);if(k)this.tri(P(a,k),P(b,k+1),P(b,k),N(a,k),N(b,k+1),N(b,k),m,[R[k][0],R[k+1][0],R[k][0]])}}
+ // wywinięta krawędź nadkola: łuk o promieniu r od y0 (blacha) do y1
+ nadkole(cx,cz,str,r,y0,y1,m){const n=22,a0=-.12,a1=Math.PI+.12,P=(a,q,y)=>[cx+q*Math.cos(a),str*y,cz+q*Math.sin(a)],N=(a,k,l)=>[k*Math.cos(a),str*l,k*Math.sin(a)];
+  for(let i=0;i<n;i++){const a=a0+(a1-a0)*i/n,b=a0+(a1-a0)*(i+1)/n;for(const [q0,Y0,q1,Y1,k0,l0,k1,l1] of[[r,y1,r+.16,y1,.0,1,.5,1],[r+.16,y1,r+.5,y0-.12,.5,1,.6,1],[r,y1,r,y0-.9,-1,.2,-1,0]]){
+   this.tri(P(a,q0,Y0),P(b,q0,Y0),P(b,q1,Y1),N(a,k0,l0),N(b,k0,l0),N(b,k1,l1),m,[3,3,3]);this.tri(P(a,q0,Y0),P(b,q1,Y1),P(a,q1,Y1),N(a,k0,l0),N(b,k1,l1),N(a,k1,l1),m,[3,3,3])}}}
  // cienki pręt między dwoma punktami
  pret(a,b,r,m){const d=b.map((v,i)=>v-a[i]),l=Math.hypot(...d),t=d.map(v=>v/l),u=Math.abs(t[2])<.9?[-t[1],t[0],0]:[1,0,0],lu=Math.hypot(...u),U=u.map(v=>v/lu),V=[t[1]*U[2]-t[2]*U[1],t[2]*U[0]-t[0]*U[2],t[0]*U[1]-t[1]*U[0]];
   for(let i=0;i<4;i++){const A=i*Math.PI/2,B=A+Math.PI/2,n=q=>[0,1,2].map(k=>U[k]*Math.cos(q)+V[k]*Math.sin(q)),p=(o,q)=>o.map((v,k)=>v+n(q)[k]*r);this.tri(p(a,A),p(b,A),p(b,B),n(A),n(A),n(B),m);this.tri(p(a,A),p(b,B),p(a,B),n(A),n(B),n(B),m)}}
@@ -1525,42 +1529,47 @@ function pekniecie(a,b){const d=Math.hypot(a,b),t=Math.atan2(b,a);if(d<.55+.3*sz
 /* Fiat 126p „Maluch” w skali 1:1 (jednostka = 1 dm): dł. 30,5, szer. 13,8, wys. 13,4, rozstaw osi 18,4, koła 12".
    spec: fl – wersja po liftingu (plastikowe zderzaki), bag – bagażnik dachowy, rdza, pasek – folia na szybie, pl – naklejka PL */
 const MALUCH=(()=>{
- const d0=profil([[-15.1,3],[-15.06,5],[-14.98,6.8],[-14.75,7.8],[-14.2,8.4],[-12.8,8.75],[-10.6,9.05],[-9.95,9.35],[-7.05,12.35],[-6.3,12.8],[-4.5,13.15],[-1.2,13.35],[1.4,13.22],[2.6,12.95],[3.3,12.45],[6.05,9.55],[6.6,9.25],[9.5,8.95],[12.6,8.5],[13.9,8.15],[14.55,7.65],[14.88,6.9],[15.04,5],[15.1,3]]);
- const dach=x=>Math.abs(x)>13.8?d0(x):(d0(x-.22)+d0(x)*2+d0(x+.22))/4;
- const plan=profil([[-15.1,5.7],[-14.9,6.1],[-14.3,6.45],[-12.6,6.72],[-8,6.88],[6,6.88],[11,6.78],[13.6,6.55],[14.6,6.2],[14.95,5.9],[15.1,5.5]]);
- const xs=[];for(let x=-15.1;x<15.1;x+=Math.abs(x)>13.7?.14:.4)xs.push(x);xs.push(15.1);
- const pas=9,z0=2.3;
- const prz=x=>{const W=plan(x),t=dach(x),zb=Math.min(pas,t-.3),q=(zb-z0)/(pas-z0),Z=z=>z0+(z-z0)*q,h=t-zb,w=W-.8,g=f=>[w-.25*h*f,zb+h*f*.97];
-  return[[W-.8,z0],[W-.34,Z(2.9)],[W-.1,Z(4.4)],[W-.03,Z(6.2)],[W,Z(7.3)],[W-.16,Z(7.6)],[W-.42,Z(8.6)],[W-.74,Z(8.95)],g(.1),g(.35),g(.62),g(.84),[w-.25*h-.3,zb+h*.95],[w-.25*h-1,t-.02],[(w-.25*h)*.5,t+.1],[0,t+.13]]};
- const OX=[9.35,-9.05],KR=2.6,OR=3.02;
- const szB=(x,z,s)=>s>7.4&&s<12.35&&dach(x)-z>.72&&z>pas+.42&&x>-9.3&&x<6&&!smug(x,-3.35,-2.75);
- const szP=(x,y,s)=>s>12.4&&smug(x,3.3,5.85)&&Math.abs(y)<4.95+(x-3.3)*.26,szT=(x,y,s)=>s>12.4&&smug(x,-9.7,-7.1)&&Math.abs(y)<4.75-(x+7)*.14;
+ // obrys z rysunku fabrycznego: krótka maska, wysoka kabina, tył opada prosto od dachu do zderzaka (bez kufra)
+ const PR=[[-14.72,3],[-14.7,4.6],[-14.64,6.3],[-14.5,6.85],[-14.2,7.2],[-11.92,9.5],[-9.3,12.2],[-8.7,12.72],[-7.7,13.05],[-5.4,13.28],[-2.7,13.35],[0,13.3],[2.6,13.1],[3.45,12.85],[3.95,12.45],[7.55,8.8],[8.1,8.6],[11.2,8.3],[13.1,7.95],[14.2,7.5],[14.6,7.1],[14.76,6.6],[14.84,5],[14.86,3]];
+ const d0=profil(PR),dach=x=>x>13.8||x<-14?d0(x):(d0(x-.2)+d0(x)*2+d0(x+.2))/4;
+ const plan=profil([[-14.72,5.9],[-14.6,6.15],[-14.2,6.4],[-13,6.52],[-9,6.6],[6,6.6],[11,6.52],[13.4,6.38],[14.2,6.2],[14.6,5.95],[14.86,5.65]]);
+ const xs=[...PR.map(p=>p[0])];for(let x=-14.1;x<14.2;x+=.35)if(!xs.some(v=>Math.abs(v-x)<.12))xs.push(x);xs.sort((a,b)=>a-b);
+ const pas=8.2,z0=2;
+ const prz=x=>{const W=plan(x),t=dach(x),zb=Math.min(pas,t-.45),q=(zb-z0)/(pas-z0),Z=z=>z0+(z-z0)*q,h=t-zb,w=W-.5,sp=Math.min(.72,h*.3),hb=h-sp,g=f=>[w-.265*hb*f,zb+hb*f];
+  return[[W-.6,z0],[W-.24,Z(2.5)],[W-.06,Z(3.6)],[W,Z(5.35)],[W-.07,Z(5.5)],[W-.05,Z(6.65)],[W-.14,Z(6.9)],[W-.34,Z(8)],g(.05),g(.35),g(.62),g(.9),[w-.265*hb-.12,zb+hb+sp*.3],[w-.265*hb-.5,t-sp*.32],[(w-.265*hb)*.5,t-.03],[0,t]]};
+ const OX=[9.98,-8.42],KR=2.57,OR=3.02;
+ // okno z zaokrąglonymi rogami: d = odległości od krawędzi
+ const okno=(r,...d)=>{d.sort((a,b)=>a-b);return d[0]>0&&(d[1]>=r||Math.hypot(r-d[0],r-d[1])<r)};
+ const szB=(x,z,s)=>s>7.4&&s<12&&z>8.5&&(x>-3.2?okno(.35,z-8.66,12.2-z,x+2.75,(5.5-(z-8.66)*.68-x)*.83)&&Math.abs(x-2.4)>.1:okno(.75,z-8.66,12.2-z,-3.7-x,(x+9.75-(z-8.66)*.58)*.87));
+ const szP=(x,y,s)=>s>11.9&&x>3&&okno(.4,x-4.1,7.3-x,(4.5+(x-4.1)*.3-Math.abs(y))*.96),szT=(x,y,s)=>s>11.9&&x<-8&&okno(.45,x+11.75,-9.35-x,4.5-(x+9.35)*.06-Math.abs(y));
  const szyba=(x,y,z,s)=>szB(x,z,s)?1:szP(x,y,s)?2:szT(x,y,s)?3:0;
  function buduj(stan,sp){const S=new Siatka(),cz=stan===2?8:3,zl=stan===2?8:sp.fl?3:2;
-  S.kadlub(xs,prz,0,stan?wgniot(stan===1?[[14,4,7.5,5.5,2.3],[0,6.9,6,4.5,1.4],[-13,-5,7,4.5,1.7],[3,-6.9,6,4,1.2],[-1,1,13.3,4.5,1.2]]:[[10,0,8.7,6,1],[-2,0,13.3,6,1.9],[0,6.9,6,4.5,.9],[-2,-6.9,6,4.5,.9]]):0);
-  S.box(-14.6,14.6,-5.6,5.6,2,2.7,7);
+  S.kadlub(xs,prz,0,stan?wgniot(stan===1?[[14,4,7,5,2],[0,6.6,6,4.5,1.3],[-13.5,-5,7,4.5,1.5],[3,-6.6,6,4,1.1],[-1,1,13.3,4.5,1.1]]:[[11,0,8.3,5,.9],[-2,0,13.3,6,1.9],[0,6.9,6,4.5,.9],[-2,-6.9,6,4.5,.9]]):0);
+  S.box(-13.9,13.9,-5.4,5.4,1.9,2.5,7);
   for(const x of OX)for(const s of[-1,1]){if(stan===2)S.kolo(x,6*s,1.75,1.1,s,8);else{S.kolo(x,6.42*s,KR,1.35,s,1);S.kolek(x,6.42*s,KR,.46,s,2)}
-   if(stan<2&&!sp.fl)S.box(x-3.25,x-3.1,s>0?5:-6.5,s>0?6.5:-5,.7,2.6,7)}                                 // chlapacze
-  const zd=q=>[[12.4,-6.95],[13.9,-6.8],[14.8,-6.3],[15.3,-5.3],[15.5,-3],[15.55,0],[15.5,3],[15.3,5.3],[14.8,6.3],[13.9,6.8],[12.4,6.95]].map(p=>[p[0]*q,p[1]]);
-  if(sp.fl)for(const q of[1,-1]){S.pas(zd(q),2.5,4.75,.5,cz)}
-  else for(const q of[1,-1]){if(stan===2&&q>0){S.pas(zd(q),1.2,2,.35,8);continue}S.pas(zd(q),3.3,4.5,.4,zl);
-   if(stan<2){S.pas(zd(q).map(p=>[p[0]*1.008,p[1]*1.008]),3.72,4.08,.1,3);for(const y of[-3.5,3.5])S.box(q>0?15.5:-15.85,q>0?15.85:-15.5,y-.22,y+.22,3,4.9,3)}}
+   if(stan<2&&!sp.fl)S.box(x-3.3,x-3.15,s>0?5:-6.5,s>0?6.5:-5,.7,2.6,7)}                                 // chlapacze
+  if(stan<2)for(const c of OX)for(const s of[-1,1])S.nadkole(c,KR+.1,s,OR,6.55,6.88,0);
+  const zd=q=>[[13.3,-6.7],[14.2,-6.6],[14.75,-6.25],[15.05,-5.6],[15.2,-3],[15.25,0],[15.2,3],[15.05,5.6],[14.75,6.25],[14.2,6.6],[13.3,6.7]].map(p=>[p[0]*q,p[1]]);
+  if(sp.fl)for(const q of[1,-1]){S.pas(zd(q),2.55,4.1,.5,cz)}
+  else for(const q of[1,-1]){if(stan===2&&q>0){S.pas(zd(q),1.2,2,.35,8);continue}S.pas(zd(q),3.4,4.2,.4,zl);
+   if(stan<2){S.pas(zd(q).map(p=>[p[0]*1.008,p[1]*1.008]),3.68,3.92,.1,3);for(const y of[-3.5,3.5])S.box(q>0?15.15:-15.5,q>0?15.5:-15.15,y-.2,y+.2,3.15,4.5,3)}}
   if(stan<2){
-   for(const s of[-1,1])S.lampa(14.84,4.72*s,6.4,.98,stan===1&&s>0?19:9);                               // reflektory
-   for(const s of[-1,1]){const a=s*4.85,b=s*5.9;S.box(-15.2,-14.85,Math.min(a,b),Math.max(a,b),5.05,7.3,10)} // lampy tylne
-   if(!sp.fl)for(const s of[-1,1])S.box(14.5,15.16,s*4.7-.75,s*4.7+.75,4.68,5.12,15);else for(const s of[-1,1])S.box(15,15.5,s*4.4-.75,s*4.4+.75,3.5,3.95,15);
-   S.box(15.6,15.98,-2.6,2.6,sp.fl?2.9:2.55,sp.fl?4.05:3.7,11);S.box(-15.4,-14.8,-2.6,2.6,5.15,6.3,11);S.box(-15.55,-14.7,-1.1,1.1,6.42,6.72,3);
-   S.pret([-15.6,2.8,2],[-14,2.8,2.1],.2,3);S.box(-14.9,-12.3,-2.6,2.2,1.5,2.4,7);                         // wydech, miska silnika
-   const lu=sp.fl?3:2;for(const s of sp.fl?[-1,1]:[-1]){S.pret([4.7,s*6.1,9.05],[4.75,s*6.95,9.35],.09,3);S.box(4.6,4.85,s>0?6.65:-7.75,s>0?7.75:-6.65,9.15,9.9,lu)}
-   S.pret([7.3,-5.7,8.7],[6.1,-6.1,14.6],.06,3);                                                        // antena
-   for(const c of[-3.3,.5])S.pret([6.2,c,9.5],[5.35,c+3,10.45],.09,3);                               // wycieraczki
-   S.box(-14.5,-14.2,-.5,.5,7.75,7.95,2)}
+   for(const s of[-1,1]){const B=(a,b)=>[Math.min(a*s,b*s),Math.max(a*s,b*s)];
+    S.box(14.5,14.885,...B(3.3,5.55),5.2,6.75,stan===1&&s>0?19:9);                                        // reflektory prostokątne
+    S.box(14.5,14.93,...B(3.55,5.3),4.4,5,15);                                                           // kierunkowskazy pod nimi
+    S.box(-14.95,-14.3,...B(4.75,6.1),4.3,6.5,10)}                                                       // lampy tylne
+   S.box(15.15,15.42,-2.5,2.5,sp.fl?2.75:2.35,sp.fl?3.9:3.5,11);S.box(-14.95,-14.5,-2.5,2.5,4.5,5.65,11);S.box(-15.1,-14.5,-1,1,5.72,5.95,3);
+   S.pret([-15.2,2.8,1.9],[-13.5,2.8,2],.2,3);S.box(-14.4,-11.8,-2.6,2.2,1.4,2.3,7);                         // wydech, miska silnika
+   const lu=sp.fl?3:2;for(const s of sp.fl?[-1,1]:[-1]){S.pret([5.5,s*5.95,8.3],[5.55,s*6.75,8.75],.09,3);S.box(5.4,5.65,s>0?6.5:-7.6,s>0?7.6:-6.5,8.55,9.3,lu)}
+   S.pret([8.6,-5.5,8.1],[7.4,-5.9,13.6],.06,3);                                                        // antena
+   for(const c of[-3.3,.5])S.pret([7.6,c,8.95],[6.95,c+3.1,9.6],.08,3);                               // wycieraczki
+   S.box(-13.5,-13.15,-.22,.22,7.95,8.5,3)}
   // wnętrze
-  const fo=stan===2?8:12;for(const y of[-2.85,2.85]){S.box(-1.9,2,y-2,y+2,3.6,5,fo);S.box(-3.1,-2.1,y-2,y+2,4.6,9.3,fo);if(stan<2){S.box(-3,-2.35,y-1.1,y+1.1,9.45,10.7,12)}}
+  const fo=stan===2?8:12;for(const y of[-2.85,2.85]){S.box(-1.3,2.6,y-2,y+2,3.6,5,fo);S.box(-2.5,-1.5,y-2,y+2,4.6,9.3,fo);if(stan<2){S.box(-2.4,-1.75,y-1.1,y+1.1,9.45,10.6,12)}}
   S.box(-8.6,-5.6,-4.9,4.9,3.6,5.4,fo);S.box(-9.6,-8.4,-4.9,4.9,5,8.6,fo);
-  if(stan<2){S.box(4.2,6.4,-5.4,5.4,6.6,8.7,13);S.box(-10.6,-9.3,-5,5,8.55,8.75,13);
-   const k=[3.1,-2.9,8.5];for(let i=0;i<16;i++){const P=a=>[k[0]+1.7*Math.sin(a)*.5,k[1]+1.7*Math.cos(a),k[2]+1.7*Math.sin(a)*.86];S.pret(P(i/8*Math.PI),P((i+1)/8*Math.PI),.13,13)}S.pret([3.1,-4.5,8.5],[3.1,-1.3,8.5],.12,13);S.pret([3.1,-2.9,8.5],[4.6,-2.9,7.7],.2,13);
-   if(!sp.fl){S.box(-10.2,-9.3,1.9,2.7,8.75,9.15,16);S.box(-9.55,-9.1,2.05,2.55,9.1,9.55,16)}}              // piesek na tylnej półce
+  if(stan<2){S.box(5.3,7.3,-5.3,5.3,6.4,8.3,13);S.box(-11.9,-9.5,-4.9,4.9,8.3,8.5,13);
+   const k=[4.1,-2.9,8.5];for(let i=0;i<16;i++){const P=a=>[k[0]+1.7*Math.sin(a)*.5,k[1]+1.7*Math.cos(a),k[2]+1.7*Math.sin(a)*.86];S.pret(P(i/8*Math.PI),P((i+1)/8*Math.PI),.13,13)}S.pret([4.1,-4.5,8.5],[4.1,-1.3,8.5],.12,13);S.pret([4.1,-2.9,8.5],[5.6,-2.9,7.7],.2,13);
+   if(!sp.fl){S.box(-11,-10.1,1.9,2.7,8.5,8.9,16);S.box(-10.35,-9.9,2.05,2.55,8.85,9.3,16)}}              // piesek na tylnej półce
   if(sp.bag&&stan===0){
    for(const x of[-3.8,1]){S.box(x-.12,x+.12,-5,5,14,14.25,2);for(const y of[-4.85,4.85])S.box(x-.12,x+.12,y-.12,y+.12,12.6,14.1,2)}
    for(const y of[-4.9,-2.5,0,2.5,4.9])S.box(-5,2.3,y-.1,y+.1,14.25,14.45,2);for(const y of[-4.9,4.9])S.box(-5,2.3,y-.1,y+.1,14.95,15.1,2);
@@ -1572,17 +1581,17 @@ const MALUCH=(()=>{
  // szkło: [r,g,b,krycie]
  const szklo=(stan,sp)=>(x,y,z,nx,ny,nz,s)=>{const t=szyba(x,y,z,s),g=Math.max(0,Math.min(1,(z-9)/4));let c=[40+60*g,58+72*g,72+84*g],a=.3+.2*g;
   const sk=t===1?x*.8+z*.6:y*.9-z*.55,p=((sk%6.4)+6.4)%6.4;if(p<1.5||p>2&&p<2.35){c=[150,176,194];a+=.14}
-  if(t===2&&x<3.95&&sp.pasek){c=[24,62,44];a=.9;if(Math.abs(x-3.63)<.13&&Math.abs(y)<2.6&&((y*2.2)%1+1)%1<.62){c=[226,214,120]}}
+  if(t===2&&x<4.85&&sp.pasek){c=[24,62,44];a=.9;if(Math.abs(x-4.5)<.13&&Math.abs(y)<2.6&&((y*2.2)%1+1)%1<.62){c=[226,214,120]}}
   if(t===3&&sp.fl&&((x*2.1)%1+1)%1<.16){c=[120,70,40];a=.6}
-  if(t===1&&Math.abs(x+2.95)>5&&Math.hypot(x+8.1,z-9.9)<.22){c=[30,30,32];a=1}                            // zatrzask uchylnej szyby
-  if(stan===1){const u=t===1?x-(x>-3?1.2:-5.6):y-1,v=t===1?z-10.9:(x-(t===2?4.5:-8.4))*1.3,q=pekniecie(u*1.15,v*1.15);if(q<0)return[0,0,0,0];if(q>0)return[206,216,222,.85];a+=.16}
+  if(t===1&&Math.hypot(x+8.5,z-9.9)<.2){c=[30,30,32];a=1}                            // zatrzask uchylnej szyby
+  if(stan===1){const u=t===1?x-(x>-3?.6:-6):y-1,v=t===1?z-10.9:(x-(t===2?5.7:-10.5))*1.3,q=pekniecie(u*1.15,v*1.15);if(q<0)return[0,0,0,0];if(q>0)return[206,216,222,.85];a+=.16}
   return[...c,a]};
  const mat=(stan,sp)=>(m,x,y,z,nx,ny,nz,s,o)=>{const ay=Math.abs(y),n=szum(x*.9+40,(y+z)*.9+9);
   if(m===7){o.c=[17,17,18];return}
   if(m===8||stan===2){
    const r=Math.max(0,Math.min(1,(szum(x*.25+7,y*.25+z*.35+3)*.65+szum(x*1.1+1,y*1.1+z*1.1)*.35-.42)*3.2)),q=szum(x*2.6+1,y*2.6+z*2.6),p=Math.max(0,szum(x*.3+30,y*.3+z*.2)-.62)*1.6*Math.max(0,nz);
    const bz=[40+16*q,36+14*q,35+12*q],rd=[96+30*q,58+16*q,38+8*q];o.c=bz.map((v,i)=>(v*(1-r*.7)+rd[i]*r*.7)*(1-p)+150*p);
-   if(m===0&&(linie(x,y,z,s)||x>14&&Math.hypot(ay-4.72,z-6.4)<.9||x<-14.3&&smug(ay,4.85,5.9)&&smug(z,5.05,7.3)))o.c=[13,12,12];return}
+   if(m===0&&(linie(x,y,z,s)||x>14.3&&smug(ay,3.4,5.5)&&smug(z,5.25,6.7)||x<-14.2&&smug(ay,4.75,6.05)&&smug(z,4.3,6.5)))o.c=[13,12,12];return}
   if(m===1){const c=OX[x>0?0:1],r=Math.hypot(x-c,z-KR),t=Math.atan2(z-KR,x-c);
    if(s>1.02||r>1.62){o.c=s>1.02?[26,26,28]:r>2.42?[30,30,32]:r>2.28?[22,22,24]:[35,35,37];if(s>1.02&&((t*16)%1+1)%1<.3)o.c=[16,16,18];return}o.pol=.4;
    o.c=r>1.5?[150,154,158]:r>1.36?[104,107,112]:r>1.02?[174,178,182]:[188,192,196];
@@ -1594,14 +1603,15 @@ const MALUCH=(()=>{
   if(m===4){o.c=Math.abs(x+2.5)<.2||Math.abs(x+3.9)<.12||Math.abs(x+1.1)<.12?[58,40,26]:[138,88,52];if(ay>4||z>16.35&&(x<-4.5||x>-.5)||Math.abs(z-15.5)<.08)o.c=[88,56,34];o.pol=.25;return}
   if(m===5){o.c=[58,88,112];if(Math.abs(y+1.9)<.16||Math.abs(x-1.05)<.12)o.c=[206,200,184];return}
   if(m===6){const p=((Math.floor((x+20)*1.3)%4)+4)%4,q=((Math.floor((y+z)*1.3)%3)+3)%3;o.c=p===0?[150,48,44]:q===0?[196,178,140]:p===2?[62,86,68]:[176,92,66];return}
-  if(m===9||m===19){const r=s;if(r>.84){o.c=sp.fl?[44,45,48]:[222,227,232];o.pol=1;return}                 // reflektor: ring, szkło ryflowane, żarówka
-   if(m===19){const q=szum(y*5,z*5);o.c=q>.55?[24,25,28]:[128,134,138];return}
-   o.sw=1;const f=((y*3.4)%1+1)%1<.22||Math.abs(z-6.4)<.05;o.c=r<.24?[255,255,240]:r>.72?[206,200,172]:f?[222,214,178]:[250,243,212];return}
-  if(m===10){o.pol=.8;const rb=Math.abs(((z*5)%1+1)%1-.5)<.14?.86:1;o.c=(z>6.65?[226,126,36]:z>5.65?[196,26,26]:[224,226,222]).map(v=>v*rb);if(ay<4.93||ay>5.82||z>7.22||z<5.15||Math.abs(z-6.65)<.05||Math.abs(z-5.65)<.05)o.c=[46,42,42];return}
-  if(m===11){const q=x>0?1:-1,zs=x>0?(sp.fl?3.475:3.125):5.725,u=(y*-q+2.6)/5.2,v=(z-zs)/1.15+.5;o.pol=.2;o.c=[18,18,20];if(u<.02||u>.98||v<.07||v>.93){o.c=[176,178,180];return}
+  if(m===9||m===19){const a=(ay-4.425)/1.125,b=(z-5.975)/.775,q=Math.max(Math.abs(a),Math.abs(b)),e=Math.hypot(a*1.1,b);   // prostokątny reflektor: ramka, szkło ryflowane, odbłyśnik
+   if(nx<.5||q>.88||Math.abs(a)>.78&&Math.abs(b)>.7){o.c=sp.fl?[44,45,48]:[206,211,216];o.pol=.8;return}
+   if(m===19){const w=szum(y*5,z*5);o.c=w>.55?[24,25,28]:[128,134,138];return}
+   o.sw=1;const f=((y*3.6)%1+1)%1<.2||Math.abs(b)<.05;o.c=e<.3?[255,255,240]:e>.85?[206,202,182]:f?[224,217,186]:[246,241,216];return}
+  if(m===10){o.pol=.8;const rb=Math.abs(((z*5)%1+1)%1-.5)<.14?.86:1;o.c=(z>5.78?[226,126,36]:z>4.95?[196,26,26]:[224,226,222]).map(v=>v*rb);if(ay<4.84||ay>6.02||z>6.41||z<4.39||Math.abs(z-5.78)<.05||Math.abs(z-4.95)<.05)o.c=[46,42,42];return}
+  if(m===11){const q=x>0?1:-1,zs=x>0?(sp.fl?3.325:2.925):5.075,u=(y*-q+2.5)/5,v=(z-zs)/1.15+.5;o.pol=.2;o.c=[18,18,20];if(u<.02||u>.98||v<.07||v>.93){o.c=[176,178,180];return}
    const i=Math.floor((u-.06)*9),f=(u-.06)*9-i;if(i>=0&&i<8&&i!==3&&f>.14&&f<.84&&v>.22&&v<.8){const gl=LT[(i*5+(sp.nr||1)*7+(i<3?0:3))%LT.length],gx=Math.min(2,Math.floor((f-.14)/.7*3)),gy=4-Math.min(4,Math.floor((v-.22)/.58*5));if(gl[gy]>>(2-gx)&1)o.c=[240,240,236]}return}
   if(m===12){const kr=((x*.9+40)%1)<.14||((y*.9+40)%1)<.14;o.c=sp.fl?(kr?[92,92,96]:[58,59,64]):sp.bag?(kr?[150,112,74]:[112,78,50]):(kr?[132,54,44]:[92,40,36]);return}
-  if(m===13){o.c=[30,30,32];o.pol=.2;if(z>8.66)o.c=[44,44,46];return}
+  if(m===13){o.c=[30,30,32];o.pol=.2;if(z>8.25)o.c=[44,44,46];return}
   if(m===15){o.c=[224,124,36];o.pol=.7;if(((y*4)%1+1)%1<.2)o.c=[186,92,24];return}
   if(m===16){o.c=[150,104,60];return}
   // --- nadwozie
@@ -1610,36 +1620,38 @@ const MALUCH=(()=>{
   if(s>7.3&&(ok(x-u,y,z)||ok(x+u,y,z)||ok(x,y,z-u)||ok(x,y,z+u)||ok(x,y-u,z)||ok(x,y+u,z))){na([22,22,24]);return}              // uszczelki szyb
   if(linie(x,y,z,s)){na([24,22,22]);return}
   if(s<8){                                                                                            // boki
-   if(smug(x,-2.5,-1.25)&&smug(z,7.72,8.1)){na(sp.fl?[28,28,30]:[214,219,224],.9);if(smug(x,-2.35,-1.5)&&z<7.86)na([60,62,66]);return}
-   if(Math.hypot(x+2.1,z-7.25)<.14){na([190,194,198],.8);return}
-   if(sp.fl&&smug(z,5.1,5.75)&&x<13&&x>-13){na([44,45,48],.2);if(Math.abs(z-5.43)<.04)o.c=[30,30,32];return}
-   if(!sp.fl&&Math.abs(z-5.5)<.1&&x<12.6&&x>-12.6){na([206,211,216],.9);return}                            // listwa ozdobna
-   if(y>0&&Math.hypot(x+11.6,z-7.1)<.5){na(Math.hypot(x+11.6,z-7.1)<.36?[40,40,43]:[150,154,158],.5);return} // korek wlewu
-   if(smug(x,11.9,12.6)&&smug(z,6.55,6.9)){na([224,122,34],.6);return}
-   if(smug(x,-4.2,4.7)&&z<2.85&&!sp.fl)o.nad=.35;
-   if(smug(z,2.55,2.95)&&(Math.abs(x-4)<.45||Math.abs(x+4.6)<.45))na([30,28,28])}                         // gniazda podnośnika
-  if(s>11.9&&s<13&&smug(x,-5,2.1)&&Math.abs(s-12.9)<.1)o.nad=.72;                                        // rynienka
-  if(s>7&&x>6.6&&x<7.05&&ay<5)na(((y*2.2)%1+1)%1<.55?[16,16,18]:[52,52,55]);                              // wlot powietrza przed szybą
-  if(x>7&&x<14&&s>8&&ay>.9&&ay<4.2&&Math.abs(ay-2.3-.06*x)<.1)o.nad=.9;                                   // przetłoczenia maski
-  if(s>8&&Math.hypot(x-7.6,ay-1.6)<.16)na([30,30,32]);                                                    // spryskiwacze
-  if(x>14){if(!sp.fl&&ay<3.5&&Math.abs(z-6.3)<.09&&ay>.75)na([214,219,224],.9);
-   if(ay<.72&&smug(z,5.95,6.65)){na([206,211,216],.9);if(ay<.58&&smug(z,6.07,6.53))na(sp.fl?[26,28,32]:[150,28,34],.6);if(ay<.38&&Math.abs(z-6.3)<.07)o.c=[232,232,228]}
-   if(Math.hypot(ay-4.72,z-6.4)<1.14)o.nad=.8}
+   if(smug(x,-3.05,-1.8)&&smug(z,7.35,7.75)){na(sp.fl?[28,28,30]:[214,219,224],.9);if(smug(x,-2.8,-2.05)&&z<7.52)na([40,42,46]);return}   // klamka
+   if(Math.hypot(x+2.45,z-7)<.13){na([190,194,198],.8);return}
+   {const gx=x-(z-7.5)*.45;if(smug(gx,-11.45,-9.35)&&smug(z,7.02,7.95)){if(smug(gx,-11.35,-9.45)&&smug(z,7.1,7.87)&&((z-7.1)/.257%1)<.62)na([15,15,17]);else if(sp.fl)na([44,45,48]);else o.nad=.88;return}}   // kratka wlotu powietrza do silnika
+   if(sp.fl&&smug(z,3.1,4)&&smug(x,-5.1,6.65)){na([44,45,48],.2);if(Math.abs(z-3.55)<.04)o.c=[30,30,32];return}
+   if(y<0&&Math.hypot(x+4.7,z-6.1)<.46){na(Math.hypot(x+4.7,z-6.1)<.33?[40,40,43]:[150,154,158],.5);return} // korek wlewu (lewa strona)
+   if(Math.hypot(x-7.45,z-7.05)<.24){na([224,122,34],.6);return}                                          // kierunkowskaz boczny
+   if(smug(x,-13.6,14.3)){if(Math.abs(z-6.68)<.07||Math.abs(z-5.42)<.07)o.nad=.66;else if(smug(z,6.75,6.9)||smug(z,5.28,5.35)){o.nad=.9;o.c=[255,255,255]}}   // przetłoczenia boku
+   if(smug(x,-4.9,6.5)&&z<2.6&&!sp.fl)o.nad=.35;
+   if(smug(z,2.15,2.5)&&(Math.abs(x-5)<.4||Math.abs(x+3.8)<.4))na([30,28,28])}                         // gniazda podnośnika
+  if(smug(x,-8.6,3.6)&&Math.abs(s-12.05)<.12)o.nad=.72;                                        // rynienka
+  if(s>7&&x>7.6&&x<8&&ay<4.6)na(((y*2.2)%1+1)%1<.55?[16,16,18]:[52,52,55]);                              // wlot powietrza przed szybą
+  if(x>8.4&&x<14&&s>8&&Math.abs(ay-3.2-.04*x)<.09)o.nad=.9;                                   // przetłoczenia maski
+  if(s>8&&Math.hypot(x-8.7,ay-1.5)<.16)na([30,30,32]);                                                    // spryskiwacze
+  if(x>14.3){if(z<7&&(Math.abs(z-5.1)<.05||Math.abs(z-6.85)<.05))o.nad=.72;
+   if(ay<.5&&smug(z,5.45,6.45)){na([206,211,216],.9);if(ay<.4&&smug(z,5.55,6.35))na(sp.fl?[26,28,32]:[150,28,34],.6);if(ay<.28&&Math.abs(z-5.95)<.07)o.c=[232,232,228]}   // znaczek
+   if(smug(ay,3.15,5.7)&&smug(z,5.1,6.85))o.nad=.8}
   if(x<-10&&s>8){                                                                                      // klapa silnika: żaluzje w dwóch polach
-   if(smug(ay,.35,3.75)&&smug(x,-13.3,-10.9)&&((x/.4)%1+1)%1<.5)na([14,14,16]);else if(smug(ay,.3,3.8)&&smug(x,-13.3,-10.9))o.nad=.9}
-  if(x<-13.9){
-   if(y>1.1&&y<3.9&&smug(z,6.95,7.25)&&h2(Math.floor(y*5),Math.floor(z*8))>.3)na([216,220,224],.8);       // napis „Polski Fiat 126p”
-   if(sp.pl&&Math.hypot((y+3.4)/.95,(z-7.1)/.5)<1){na([232,232,226],.2);if(Math.hypot((y+3.4)/.95,(z-7.1)/.5)>.82||Math.abs(z-7.1)<.24&&(Math.abs(y+3.7)<.1||Math.abs(y+3.15)<.1||z>7.05&&Math.abs(y+3.55)<.2||z<6.95&&Math.abs(y+3.0)<.2))o.c=[22,22,24]}}
+   if(smug(ay,.75,3.85)&&smug(x,-13.55,-12.55)&&((x/.25)%1+1)%1<.52)na([14,14,16]);else if(smug(ay,.65,3.95)&&smug(x,-13.65,-12.45))o.nad=.9}
+  if(x<-14.1){
+   if(y>1.5&&y<4.2&&smug(z,6.05,6.35)&&h2(Math.floor(y*5),Math.floor(z*8))>.3)na([216,220,224],.8);       // napis „Polski Fiat 126p”
+   if(sp.pl&&Math.hypot((y+3.5)/.8,(z-6.2)/.42)<1){na([232,232,226],.2);if(Math.hypot((y+3.5)/.8,(z-6.2)/.42)>.82||Math.abs(z-6.2)<.22&&(Math.abs(y+3.7)<.1||Math.abs(y+3.15)<.1||z>6.15&&Math.abs(y+3.55)<.2||z<6.05&&Math.abs(y+3.0)<.2))o.c=[22,22,24]}}
   // kurz i rdza od dołu oraz za kołami
   if(o.nad>.3&&s<6){let g=Math.max(0,(5-z)/2.8)*(.2+.6*n);for(const c of OX){const d=Math.hypot(x-c,z-KR);if(d<3.9)g+=(3.9-d)*.16*n}o.c=[78,66,52];o.nad*=1-Math.min(.6,g);
    if(sp.rdza){const w=szum(x*1.3+3,z*1.5),kr=OX.some(c=>Math.abs(Math.hypot(x-c,z-KR-.1)-3.15)<.3);if(z<4&&w>.6||kr&&w>.5){o.nad=.1;o.c=w>.72?[84,46,30]:[136,76,42];o.pol=0}}}
   if(stan===1&&o.nad>.3&&szum(x*.55+(y+z)*2.1,(y-z)*.35+x*.2)>.79){o.nad=.25;o.c=[150,146,142];o.pol=0}};
  // szpary: drzwi, maska, klapa silnika
  function linie(x,y,z,s){const a=Math.abs(y),w=.085;
-  if(s<8&&(Math.abs(x-(z>5?5.25:5.25-(5-z)*.25))<w||Math.abs(x+2.95)<w)&&z>2.95)return 1;
-  if(s<8&&smug(x,-2.95,5.25)&&Math.abs(z-3)<w)return 1;
-  if(s>7&&x>7.05&&(x<14.35&&Math.abs(a-5.15)<w||a<5.15&&(Math.abs(x-7.2)<w||Math.abs(x-14.35)<w*.9)))return 1;
-  if(x<-10.3&&(Math.abs(a-4.5)<w&&z>4.9||Math.abs(x+10.45)<w&&a<4.5&&s>8||x<-14.6&&a<4.5&&Math.abs(z-4.95)<w))return 1;return 0}
+  const pr=6.7-Math.max(0,z-8.1)*.78;                                                                 // drzwi: słupek A pochylony jak szyba
+  if(s<12&&smug(z,2.72,12.45)&&(Math.abs(x-pr)<w*(z>8.1?1.25:1)||Math.abs(x+3.22)<w))return 1;
+  if(s<8&&smug(x,-3.2,6.7)&&Math.abs(z-2.75)<w)return 1;
+  if(s>6.5&&x>8.1&&x<14.4&&(Math.abs(a-5.45)<w||a<5.45&&(Math.abs(x-8.2)<w||Math.abs(x-14.3)<w)))return 1;
+  if(x<-12&&(Math.abs(a-4.45)<w&&z>4.3||Math.abs(x+12.1)<w&&a<4.45&&s>8))return 1;return 0}
  return{buduj,mat,wytnij,szklo,L:15.3,Wd:6.9,sk:1.124}})();
 // cyfry i litery 3x5 na tablice rejestracyjne
 const LT=[[7,5,5,5,7],[2,6,2,2,7],[7,1,7,4,7],[5,5,7,5,5],[7,4,6,4,7],[5,5,7,1,1],[7,4,7,1,7],[6,5,6,5,5],[7,1,2,2,2],[7,5,7,5,7],[5,6,4,6,5],[7,5,7,1,7]];
