@@ -1,4 +1,4 @@
-// Duży podgląd aut 3D z gry. Użycie: node podglad_aut.js plik.png '[[kierunek 0-15, nr w CARCOL (99 = radiowóz), stan 0/1/2],...]' [szerokość, 1000]
+// Duży podgląd aut 3D z gry. Użycie: node podglad_aut.js plik.png '[[kierunek 0-15, nr w CARCOL (99 = radiowóz Polonez, 98 = Nysa policyjna), stan 0/1/2],...]' [szerokość, 1000]
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:800},deviceScaleFactor:2});const er=[];p.on('pageerror',e=>er.push(e.message));const t0=Date.now();
 await p.goto('file://'+require('path').join(__dirname,'..','index.html'));await p.waitForFunction(()=>window.__game&&__game.SPR.smoke,null,{timeout:30000}).catch(e=>er.push(e.message));console.log('start ms',Date.now()-t0,er);
 const o=await p.evaluate(l=>{const t=performance.now();__game.auto3(.4,0,0);const dt=performance.now()-t;return{dt,i:l.map(([a,i,s])=>__game.auto3(a*Math.PI/8,i,s,12).toDataURL())}},JSON.parse(process.argv[3]));console.log('1 sprite ms',o.dt,er);

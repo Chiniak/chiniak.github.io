@@ -6,7 +6,7 @@
 |---|---|---|
 | Fiat 126p | model 1:1 | [P] 30 609 nowych jeszcze w 1999 (autokult.pl) |
 | FSO Polonez 1500 i Caro, taksówka, radiowóz | model 1:1 (rysunki getoutlines.com) | [P] 84 022 nowych w 1994 (brykacz.com.pl), 18 891 w 1999 |
-| Nysa 522 | prosty rysunek, do zrobienia 1:1 | [Z] |
+| Nysa 522 | gotowa 1:1 (mikrobus, furgon, wóz policyjny) | [Z] |
 | Fiat Cinquecento | brak | [P] 40 890 nowych w 1993 (brykacz.com.pl) |
 | Fiat Seicento / Daewoo Matiz / Lanos / Tico | brak | [P] 1999: 76 312 / 63 090 / 51 812 / 27 023 (autokult.pl) |
 | Skoda Felicia / Opel Astra Classic / Fiat Uno / Siena | brak | [P] 1999: 35 479 / 30 210 / 19 212 / 14 770 (autokult.pl) |
