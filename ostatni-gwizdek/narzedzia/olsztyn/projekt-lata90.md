@@ -13,8 +13,8 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 | 5 | Zamek, amfiteatr i park Podzamcze | zrobione, zatwierdzone |
 | 6 | Dworzec Główny i PKS | zrobione, zatwierdzone |
 | 7 | Plac Dunikowskiego („szubienice”) i planetarium | zrobione, zatwierdzone |
-| 8 | Osiedla bloków: podwórka, place zabaw, parkingi | zrobione, do zatwierdzenia |
-| 9 | Podwórka kamienic i garaże | |
+| 8 | Osiedla bloków: podwórka, place zabaw, parkingi | zrobione, zatwierdzone |
+| 9 | Podwórka kamienic i garaże | zrobione, czeka na zatwierdzenie |
 
 ## 1. Hala Urania
 - [P] Otwarta 1.09.1978, projekt W. Piątkowski i H. Gotz; elewacje z płyt metalowych, skojarzenia z podbojem kosmosu (sztuka-architektury.pl, visit.olsztyn.eu).
@@ -120,3 +120,10 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 - Nie było: Dworcowej 48A oraz Żołnierskiej 41A i 41B (`niema`), tylko trawnik.
 
 Mapa postępu: `node narzedzia/mapa/zrob.js katalog`, potem wysłać katalog jako artefakt; stany miejsc są w tablicy `M` w `narzedzia/mapa/index.html`.
+
+## Podwórka kamienic i garaże
+
+- [P] Miejsca, wymiary i kąty 851 małych budynków (garaże, komórki, trafostacje, altany) oraz 637 dojazdów pochodzą z dzisiejszego planu miasta (Overture Maps): `narzedzia/olsztyn/podworka.py`, uruchamiać po `osiedla.py`. Trzy długie rzędy garaży na północ od stadionu stoją jak na planie.
+- [Z] Rodzaj budynku, gdy plan go nie podaje (komórka, blaszak, trafostacja), materiał, kolory bram, nawierzchnia dojazdów (kocie łby w centrum, tłuczeń poza nim). Które garaże są młodsze niż lata 90., nie wiadomo.
+- [Z] Urządzenie podwórek (`podworkaKamienic` w index.html): trzepaki, śmietniki, suszarki, ławki, ogródki z warzywami, dodatkowe komórki. Zdjęć ani opisów olsztyńskich podwórek z lat 90. nie znaleziono.
+- Bryły rysuje `szopa()` w przeglądarce pod dowolnym kątem, więc nie ma dla nich gotowych obrazków.
