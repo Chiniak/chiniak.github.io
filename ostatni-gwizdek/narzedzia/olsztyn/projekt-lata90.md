@@ -7,7 +7,7 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 | nr | miejsce | stan |
 |---|---|---|
 | 1 | Hala Urania | zrobione, zatwierdzone |
-| 2 | Stadion przy al. Piłsudskiego | następne |
+| 2 | Stadion i otoczenie | zrobione, do zatwierdzenia |
 | 3 | Targ Rybny i Wysoka Brama | |
 | 4 | Stary ratusz i rynek | |
 | 5 | Zamek i park Podzamcze | |
@@ -26,8 +26,14 @@ Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y
 - Nie ma: lodowiska, garażu podziemnego i nowej elewacji (2021-2023) [P]; dzisiejszej drogi na zachód od hali (ul. Mazowieckiego/Obiegowa) [Z].
 
 ## 2. Stadion
-- [P] 1978, czyn społeczny na Dożynki; 16 800 miejsc, w tym 3500 pod dachem; asfaltowa bieżnia do 2018.
-- [P] Maszty oświetleniowe dopiero z 2015: **do usunięcia z gry**.
+Źródła: stomilolsztyn.com/stadion (cztery zdjęcia z 1978, plan trybun, zdjęcia z 2015), pl.wikipedia.org, obrysy z planu miasta. W grze: `STD`, `gruntStadion`, `gruntBoiska` w index.html, `ob_stadion` i `ob_kasa` w `budynki/gra.py`.
+- [P] 1978, czyn społeczny na Dożynki; 16 800 miejsc, w tym 3500 pod dachem; boisko 105 x 68 m, asfaltowa bieżnia do 2018.
+- [P] Maszty oświetleniowe dopiero z 2015: usunięte z gry.
+- [P] Położenie i obrys: boisko dłuższym bokiem w poprzek al. Piłsudskiego, trybuna kryta od zachodu (cztery części, kratki y 324-369), odkryta podkowa od południa przez wschód po północny łuk, przerwa na północnym zachodzie.
+- [P] Ze zdjęć: ławki z desek na przemian żółte i szare, jasne schody między sektorami, zielone ogrodzenie, loża z piaskowca, daszek z blachy falistej z żółtym okapem, brązowe balustrady i ciemne słupy schodów, auta wzdłuż drogi za trybuną i duży asfaltowy parking.
+- [P] Kasy po obu stronach wejścia głównego od południowego zachodu (plan klubu); zegar na łuku, sektor biało-niebieski na trybunie odkrytej, Muzeum Sportu w świetlicy klubowej 1988-2004 (Wikipedia).
+- [Z] Kształt dachów nad całą trybuną (na zdjęciach widać tylko fragment daszka), wysokości, który łuk z zegarem (przyjęty północny), miejsce świetlicy (południowy szczyt), położenie sektora biało-niebieskiego, wygląd kas, boczne boiska, place, lampy i zieleń, stan ławek w latach 90.
+- Nie ma: krzesełek plastikowych, masztów, osiedla na południe od stadionu (budowa „Park 69”), pływalni na zachód od parkingu.
 
 ## 3. Targ Rybny i Wysoka Brama
 - [P] Od lat 60. betonowy plac z latarniami i ławkami, pl. gen. Świerczewskiego do ok. 1990; pierzeja zachodnia z lat 2001-2003. Daty pierzei wschodniej źródła podają różnie (pierwsza połowa lat 90. albo 2002).

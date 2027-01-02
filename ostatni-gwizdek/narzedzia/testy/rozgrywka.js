@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');(async()=>{const mi=+process.argv[2],b=await chromium.launch(),er=[];const p=await b.newPage({viewport:{width:1280,height:800}});p.on('pageerror',e=>er.push(e.stack.slice(0,400)));
-await p.goto('file://'+require('path').resolve(__dirname,'../../index.html'));await p.waitForFunction(()=>window.__game&&__game.SPR.flood,null,{timeout:60000});
+await p.goto('file://'+require('path').resolve(__dirname,'../../index.html'));await p.waitForFunction(()=>window.__game&&__game.SPR.flame,null,{timeout:60000});
 const fps=async(x,y,z)=>p.evaluate(([x,y,z])=>new Promise(r=>{__game.setZoom(z);__game.centerOn(x*32,y*32);let n=0,t0=0,m=0,l=0;const f=t=>{if(!t0&&n++>25){t0=l=t;n=0}else if(t0){n++;m=Math.max(m,t-l);l=t}if(t0&&t-t0>2500)r([Math.round(n/2.5),m|0]);else requestAnimationFrame(f)};requestAnimationFrame(f)}),[x,y,z]);
 await p.evaluate(mi=>__game.startMission(mi),mi);
 console.log('fps [fps,najdłuższa klatka ms]',JSON.stringify([await fps(75,490,1),await fps(75,490,.5),await fps(300,400,.5),await fps(640,500,.5)]));
