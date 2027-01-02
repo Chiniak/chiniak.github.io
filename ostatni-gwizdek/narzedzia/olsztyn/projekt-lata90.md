@@ -2,9 +2,11 @@
 
 Zasada: układ bierzemy z planu (Overture/OpenStreetMap), stan z lat 90. ze źródeł. Oznaczenia: **[P]** potwierdzone w źródle, **[Z]** założenie do sprawdzenia.
 
+Dane miejsca z planu: `pobierz.py katalog`, potem `okolica.py katalog x0 y0 x1 y1`. W grze miejsce opisują pola `place`, `schody`, `skarpy`, `rek`, `lampy`, `miejsca` i `ob` w `MIASTA.olsztyn`.
+
 | nr | miejsce | stan |
 |---|---|---|
-| 1 | Hala Urania | zrobione |
+| 1 | Hala Urania | zrobione, zatwierdzone |
 | 2 | Stadion przy al. Piłsudskiego | następne |
 | 3 | Targ Rybny i Wysoka Brama | |
 | 4 | Stary ratusz i rynek | |

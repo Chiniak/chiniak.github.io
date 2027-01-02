@@ -9,7 +9,7 @@ if s3 is None:
     s3=fs.S3FileSystem(anonymous=True,region='us-west-2',proxy_options=os.environ.get('HTTPS_PROXY'))
 X0,Y0,X1,Y1=20.43,53.755,20.53,53.80
 f=(pc.field('bbox','xmin')<X1)&(pc.field('bbox','xmax')>X0)&(pc.field('bbox','ymin')<Y1)&(pc.field('bbox','ymax')>Y0)
-for th,ty,cols in [('transportation','segment',['id','geometry','subtype','class','names']),('base','water',['id','geometry','class','names']),('base','land_use',['id','geometry','class','names']),('buildings','building',['id','geometry','class','names','height','num_floors'])]:
+for th,ty,cols in [('transportation','segment',['id','geometry','subtype','class','names']),('base','water',['id','geometry','class','names']),('base','land_use',['id','geometry','class','names']),('buildings','building',['id','geometry','class','names','height','num_floors']),('base','infrastructure',['id','geometry','subtype','class','names'])]:
     t=time.time()
     d=ds.dataset(f'overturemaps-us-west-2/release/2026-12-16.0/theme={th}/type={ty}/',filesystem=s3,format='parquet')
     tb=d.to_table(columns=cols,filter=f); pq.write_table(tb,f'{out}/{ty}.parquet'); print(ty,tb.num_rows,round(time.time()-t),flush=True)
